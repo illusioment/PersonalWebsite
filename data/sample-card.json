@@ -71,31 +71,31 @@
   },
   "pricing": {
     "cardmarket": {
-      "updated": "2026-11-26T22:16:19.243Z",
+      "updated": "2026-11-28T16:33:09.444Z",
       "unit": "EUR",
       "idProduct": 918810,
-      "avg": null,
+      "avg": 0.03,
       "low": 0.02,
       "trend": 0.02,
       "avg1": 0.03,
       "avg7": 0.03,
       "avg30": 0.03,
-      "avg-holo": 0.1,
+      "avg-holo": 0.08,
       "low-holo": 0.02,
       "trend-holo": 0.05,
-      "avg1-holo": 0.05,
+      "avg1-holo": 0.06,
       "avg7-holo": 0.07,
       "avg30-holo": 0.08
     },
     "tcgplayer": {
       "unit": "USD",
-      "updated": "2026-11-26T22:16:36.093Z",
+      "updated": "2026-11-28T16:33:28.443Z",
       "reverse-holofoil": {
         "productId": 727563,
         "lowPrice": 0.01,
-        "midPrice": 0.22,
-        "highPrice": 15.18,
-        "marketPrice": 0.18,
+        "midPrice": 0.21,
+        "highPrice": 15.17,
+        "marketPrice": 0.16,
         "directLowPrice": 0.15
       },
       "normal": {
@@ -103,7 +103,7 @@
         "lowPrice": 0.01,
         "midPrice": 0.15,
         "highPrice": 5.99,
-        "marketPrice": 0.15,
+        "marketPrice": 0.12,
         "directLowPrice": 0.05
       }
     }
