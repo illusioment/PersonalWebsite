@@ -23,6 +23,7 @@ window.HUB = {
     { id: "cards",       name: "Trading Cards", blurb: "Track what cards are worth, and make your own." },
     { id: "corner",      name: "Karly & Andrew's Corner", blurb: "Things we made for the two of us." },
     { id: "education",   name: "Education",   blurb: "Courses I'm working through, with notes, quizzes and calculators." },
+    { id: "brain",       name: "Brain",       blurb: "A map of what I've been thinking about. Private." },
     { id: "projects",    name: "Projects",    blurb: "Bigger builds, tracked from plan to done." },
     { id: "work",        name: "Work",        blurb: "Apps built for the day job." },
     { id: "experiments", name: "Experiments", blurb: "Half-finished ideas and odd prototypes." }
@@ -42,6 +43,8 @@ window.HUB = {
     { name: "Derivatives Course", desc: "Futures, forwards, options and swaps in twelve modules, ending on the metals desk. Lessons, quizzes and five calculators.", category: "education", url: "education/derivatives/", status: "new" },
     // Private notes live on the password-protected site.
     { name: "Options as Insurance", desc: "Private note on using options as price insurance. Behind a password.", category: "education", url: "https://personalwebsitework.netlify.app/notes/options-as-insurance/", status: "private", external: true },
+
+    { name: "Brain Map", desc: "3D map of my conversations with Claude. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/brain/", status: "private", external: true },
 
     // Copy this line, remove the two slashes, and fill it in:
     // { name: "My App", desc: "What it does in one sentence.", category: "tools", url: "tools/my-app/", status: "new" },
