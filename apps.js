@@ -40,6 +40,8 @@ window.HUB = {
     { name: "Work Site", desc: "Private work tools, behind a password.", category: "work", url: "https://personalwebsitework.netlify.app/", status: "private", external: true },
 
     { name: "Derivatives Course", desc: "Futures, forwards, options and swaps in twelve modules, ending on the metals desk. Lessons, quizzes and five calculators.", category: "education", url: "education/derivatives/", status: "new" },
+    // Private notes live on the password-protected site.
+    { name: "Options as Insurance", desc: "Private note on using options as price insurance. Behind a password.", category: "education", url: "https://personalwebsitework.netlify.app/notes/options-as-insurance/", status: "private", external: true },
 
     // Copy this line, remove the two slashes, and fill it in:
     // { name: "My App", desc: "What it does in one sentence.", category: "tools", url: "tools/my-app/", status: "new" },
