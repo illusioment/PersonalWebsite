@@ -32,39 +32,39 @@
       "variantId": "endfynwn4n10gzq",
       "pricing": {
         "cardmarket": {
-          "updated": "2026-12-08T15:42:06.918Z",
+          "updated": "2026-12-09T12:23:33.710Z",
           "unit": "EUR",
           "idProduct": 918810,
           "avg": 0.03,
           "low": 0.02,
           "trend": 0.03,
-          "avg1": 0.03,
+          "avg1": 0.02,
           "avg7": 0.03,
           "avg30": 0.03,
           "avg-holo": 0.08,
           "low-holo": 0.02,
-          "trend-holo": 0.08,
-          "avg1-holo": 0.07,
+          "trend-holo": 0.09,
+          "avg1-holo": 0.1,
           "avg7-holo": 0.09,
           "avg30-holo": 0.08
         },
         "tcgplayer": {
           "unit": "USD",
-          "updated": "2026-12-08T15:42:23.828Z",
+          "updated": "2026-12-09T12:23:49.076Z",
           "reverse-holofoil": {
             "productId": 727563,
             "lowPrice": 0.02,
             "midPrice": 0.25,
             "highPrice": 2.54,
-            "marketPrice": 0.26,
-            "directLowPrice": 0.16
+            "marketPrice": 0.25,
+            "directLowPrice": 0.14
           },
           "normal": {
             "productId": 727563,
             "lowPrice": 0.01,
             "midPrice": 0.15,
             "highPrice": 1.75,
-            "marketPrice": 0.16,
+            "marketPrice": 0.17,
             "directLowPrice": 0.05
           }
         }
@@ -80,39 +80,39 @@
       "variantId": "cm4kqul3x1bwlz1f",
       "pricing": {
         "cardmarket": {
-          "updated": "2026-12-08T15:42:06.918Z",
+          "updated": "2026-12-09T12:23:33.710Z",
           "unit": "EUR",
           "idProduct": 918810,
           "avg": 0.03,
           "low": 0.02,
           "trend": 0.03,
-          "avg1": 0.03,
+          "avg1": 0.02,
           "avg7": 0.03,
           "avg30": 0.03,
           "avg-holo": 0.08,
           "low-holo": 0.02,
-          "trend-holo": 0.08,
-          "avg1-holo": 0.07,
+          "trend-holo": 0.09,
+          "avg1-holo": 0.1,
           "avg7-holo": 0.09,
           "avg30-holo": 0.08
         },
         "tcgplayer": {
           "unit": "USD",
-          "updated": "2026-12-08T15:42:23.828Z",
+          "updated": "2026-12-09T12:23:49.076Z",
           "reverse-holofoil": {
             "productId": 727563,
             "lowPrice": 0.02,
             "midPrice": 0.25,
             "highPrice": 2.54,
-            "marketPrice": 0.26,
-            "directLowPrice": 0.16
+            "marketPrice": 0.25,
+            "directLowPrice": 0.14
           },
           "normal": {
             "productId": 727563,
             "lowPrice": 0.01,
             "midPrice": 0.15,
             "highPrice": 1.75,
-            "marketPrice": 0.16,
+            "marketPrice": 0.17,
             "directLowPrice": 0.05
           }
         }
@@ -159,39 +159,39 @@
   "updated": "2026-11-15T19:30:18Z",
   "pricing": {
     "cardmarket": {
-      "updated": "2026-12-08T15:42:06.918Z",
+      "updated": "2026-12-09T12:23:33.710Z",
       "unit": "EUR",
       "idProduct": 918810,
       "avg": 0.03,
       "low": 0.02,
       "trend": 0.03,
-      "avg1": 0.03,
+      "avg1": 0.02,
       "avg7": 0.03,
       "avg30": 0.03,
       "avg-holo": 0.08,
       "low-holo": 0.02,
-      "trend-holo": 0.08,
-      "avg1-holo": 0.07,
+      "trend-holo": 0.09,
+      "avg1-holo": 0.1,
       "avg7-holo": 0.09,
       "avg30-holo": 0.08
     },
     "tcgplayer": {
       "unit": "USD",
-      "updated": "2026-12-08T15:42:23.828Z",
+      "updated": "2026-12-09T12:23:49.076Z",
       "reverse-holofoil": {
         "productId": 727563,
         "lowPrice": 0.02,
         "midPrice": 0.25,
         "highPrice": 2.54,
-        "marketPrice": 0.26,
-        "directLowPrice": 0.16
+        "marketPrice": 0.25,
+        "directLowPrice": 0.14
       },
       "normal": {
         "productId": 727563,
         "lowPrice": 0.01,
         "midPrice": 0.15,
         "highPrice": 1.75,
-        "marketPrice": 0.16,
+        "marketPrice": 0.17,
         "directLowPrice": 0.05
       }
     }
