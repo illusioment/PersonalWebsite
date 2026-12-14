@@ -23,9 +23,10 @@ window.HUB = {
     { id: "cards",       name: "Trading Cards", blurb: "Track what cards are worth, and make your own." },
     { id: "corner",      name: "Karly & Andrew's Corner", blurb: "Things we made for the two of us." },
     { id: "education",   name: "Education",   blurb: "Courses I'm working through, with notes, quizzes and calculators." },
-    { id: "brain",       name: "Brain",       blurb: "A map of what I've been thinking about. Private." },
+    { id: "brain",       name: "Brain",       blurb: "Ideas and study notes. Private." },
     { id: "projects",    name: "Projects",    blurb: "Bigger builds, tracked from plan to done." },
     { id: "work",        name: "Work",        blurb: "Apps built for the day job." },
+    { id: "horseshoe",   name: "Horseshoe",   blurb: "For the shop floor." },
     { id: "experiments", name: "Experiments", blurb: "Half-finished ideas and odd prototypes." }
   ],
 
@@ -44,7 +45,12 @@ window.HUB = {
     // Private notes live on the password-protected site.
     { name: "Options as Insurance", desc: "Private note on using options as price insurance. Behind a password.", category: "education", url: "https://personalwebsitework.netlify.app/notes/options-as-insurance/", status: "private", external: true },
 
-    { name: "Brain Map", desc: "3D map of my conversations with Claude. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/brain/", status: "private", external: true },
+    // The Brain and the notes are their own module, apart from the work site.
+    { name: "Brain", desc: "The ideas from my conversations with Claude, and how they connect. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/brain/", status: "private", external: true },
+    { name: "Study Notes", desc: "Private notes that go with the courses. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/notes/", status: "private", external: true },
+
+    // Horseshoe is its own module too: production and the time clock.
+    { name: "Horseshoe", desc: "Production and the time clock. Sign-in required.", category: "horseshoe", url: "https://personalwebsitework.netlify.app/horseshoe/", status: "private", external: true },
 
     // Copy this line, remove the two slashes, and fill it in:
     // { name: "My App", desc: "What it does in one sentence.", category: "tools", url: "tools/my-app/", status: "new" },
