@@ -108,6 +108,17 @@ section.cat { padding: 40px 0 8px; scroll-margin-top: 16px; }
 }
 @keyframes rise { from { translate: 0 14px; } }
 .card:hover { border-color: var(--sun); translate: 0 -3px; }
+/* Dragging a card to another spot or section */
+.card { -webkit-touch-callout: none; -webkit-user-drag: none; }
+.card.moving { opacity: .3; animation: none; }
+.card.ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; animation: none; transition: none; translate: none; border-color: var(--sun); box-shadow: 0 18px 40px rgba(0, 0, 0, .5); rotate: 1.5deg; }
+body.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+body.dragging .card { transition: none; animation: none; }
+body.dragging .card:hover { translate: none; }
+section.cat.target .cat-head { border-bottom-color: var(--sun); }
+section.cat.target .cat-head h2 { color: var(--sun); }
+.layout-note { color: var(--muted); font-size: 14px; margin: 28px 0 0; }
+.layout-note button { font: inherit; color: var(--sun); background: none; border: 0; padding: 0; margin-left: 8px; cursor: pointer; text-decoration: underline; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .glyph { width: 44px; height: 44px; flex: none; }
 .glyph rect { fill: var(--leaf); transition: fill .25s; }
@@ -188,6 +199,7 @@ footer { margin-top: 48px; padding: 20px 0 36px; border-top: 1px solid var(--lin
   <section class="board" id="board" aria-label="Status"></section>
 
   <main id="main"></main>
+  <p class="layout-note" id="layoutNote" hidden></p>
 
   <section class="cat" id="whats-new" hidden>
     <div class="cat-head"><h2>What's new</h2><p>Recent changes to this site.</p></div>
@@ -290,6 +302,8 @@ function glyph(name) {
 function card(app, i) {
   const a = el("a", "card");
   a.href = app.url || "#";
+  a.dataset.key = app.url || app.name;
+  a.draggable = false;
   if (app.external) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
   a.style.setProperty("--i", i);
   const top = el("div", "card-top");
@@ -317,6 +331,7 @@ function render(query) {
 
     const sec = el("section", "cat");
     sec.id = c.id;
+    sec.dataset.cat = c.id;
     const head = el("div", "cat-head");
     head.append(el("h2", null, c.name), el("p", null, c.blurb || ""),
       el("span", "mono", list.length + (list.length === 1 ? " app" : " apps")));
@@ -336,6 +351,120 @@ function render(query) {
   $("stat").textContent = n ? n + (n === 1 ? " app online" : " apps online") : "Standing by for first app";
 }
 $("search").addEventListener("input", (e) => render(e.target.value));
+
+/* Your own layout. Drag a card to another spot or into another section (on a
+   phone, press and hold first). The arrangement is kept in this browser only;
+   apps.js stays the starting layout, and "Reset" goes back to it. */
+const LAYOUT_KEY = "hub-layout-v1";
+const keyOf = (a) => a.url || a.name;
+const DEFAULT_APPS = HUB.apps.map((a) => ({ ...a }));
+function applyLayout() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null"); } catch (e) {}
+  const apps = DEFAULT_APPS.map((a) => ({ ...a }));
+  if (saved && Array.isArray(saved.items)) {
+    const cats = new Set(HUB.categories.map((c) => c.id));
+    const place = new Map(saved.items.map((it, i) => [it.key, { cat: it.cat, i }]));
+    apps.forEach((a, n) => { const s = place.get(keyOf(a)); a._at = s ? s.i : 1e6 + n; if (s && cats.has(s.cat)) a.category = s.cat; });
+    apps.sort((x, y) => x._at - y._at);
+  }
+  HUB.apps = apps;
+  const note = $("layoutNote");
+  note.textContent = "";
+  note.hidden = !HUB.apps.length;
+  if (saved) {
+    note.append("This is your own arrangement, kept in this browser.");
+    const b = el("button", null, "Reset to the original");
+    b.type = "button";
+    b.addEventListener("click", () => { try { localStorage.removeItem(LAYOUT_KEY); } catch (e) {} applyLayout(); render($("search").value); });
+    note.appendChild(b);
+  } else note.textContent = "Drag a card to move it to another spot or section. On a phone, press and hold first.";
+}
+function saveLayout() {
+  const items = [];
+  $("main").querySelectorAll("section.cat").forEach((sec) => sec.querySelectorAll(".card").forEach((c) => items.push({ key: c.dataset.key, cat: sec.dataset.cat })));
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ items })); } catch (e) {}
+  applyLayout();
+  render("");
+}
+
+(function dragCards() {
+  let pend = null, drag = null, holdTimer = 0, swallowClick = false;
+  const main = $("main");
+  const searching = () => $("search").value.trim() !== "";
+
+  function begin(e) {
+    const c = pend.card, r = c.getBoundingClientRect();
+    const ghost = c.cloneNode(true);
+    ghost.classList.add("ghost");
+    ghost.removeAttribute("href");
+    ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px";
+    document.body.appendChild(ghost);
+    drag = { card: c, ghost, dx: pend.x - r.left, dy: pend.y - r.top, id: pend.id };
+    pend = null;
+    c.classList.add("moving");
+    document.body.classList.add("dragging");
+    main.querySelectorAll(".slot").forEach((s) => { s.hidden = true; });
+    move(e);
+  }
+  function move(e) {
+    drag.ghost.style.left = e.clientX - drag.dx + "px";
+    drag.ghost.style.top = e.clientY - drag.dy + "px";
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    let sec = under && under.closest("section.cat");
+    if (sec && !main.contains(sec)) sec = null;
+    main.querySelectorAll("section.cat.target").forEach((s) => { if (s !== sec) s.classList.remove("target"); });
+    if (!sec) return;
+    sec.classList.add("target");
+    const grid = sec.querySelector(".grid"), over = under.closest(".card");
+    if (over === drag.card) return;
+    if (over && over.parentNode === grid) {
+      const r = over.getBoundingClientRect();
+      grid.insertBefore(drag.card, e.clientX > r.left + r.width / 2 ? over.nextSibling : over);
+    } else if (drag.card.parentNode !== grid) grid.appendChild(drag.card);
+    // Near the top or bottom edge, scroll so far-away sections can be reached.
+    const edge = 70;
+    if (e.clientY < edge) scrollBy(0, -14); else if (e.clientY > innerHeight - edge) scrollBy(0, 14);
+  }
+  function end(commit) {
+    clearTimeout(holdTimer);
+    pend = null;
+    if (!drag) return;
+    drag.ghost.remove();
+    drag.card.classList.remove("moving");
+    document.body.classList.remove("dragging");
+    main.querySelectorAll("section.cat.target").forEach((s) => s.classList.remove("target"));
+    drag = null;
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 350);
+    if (commit) saveLayout(); else render("");
+  }
+
+  main.addEventListener("pointerdown", (e) => {
+    const c = e.target.closest && e.target.closest("a.card");
+    if (!c || drag || searching() || (e.pointerType === "mouse" && e.button !== 0)) return;
+    pend = { card: c, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse" };
+    clearTimeout(holdTimer);
+    if (pend.touch) holdTimer = setTimeout(() => { if (pend) begin({ clientX: pend.x, clientY: pend.y }); }, 380);
+  });
+  addEventListener("pointermove", (e) => {
+    if (drag) { if (e.pointerId === drag.id) move(e); return; }
+    if (!pend || e.pointerId !== pend.id) return;
+    const far = Math.hypot(e.clientX - pend.x, e.clientY - pend.y);
+    if (pend.touch) { if (far > 10) { clearTimeout(holdTimer); pend = null; } }   // a swipe is a scroll, not a drag
+    else if (far > 6) begin(e);
+  });
+  addEventListener("pointerup", () => end(true));
+  addEventListener("pointercancel", () => end(false));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && drag) end(false); });
+  // While a card is held on a touch screen, the page must not scroll under the finger.
+  addEventListener("touchmove", (e) => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener("contextmenu", (e) => { if (drag || (pend && pend.touch)) e.preventDefault(); });
+  main.addEventListener("dragstart", (e) => e.preventDefault());
+  addEventListener("click", (e) => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); swallowClick = false; } }, true);
+})();
+
+applyLayout();
 render("");
 
 /* Sun dial: runs on the visitor's own clock. Day arc 06:00 to 18:00, night arc 18:00 to 06:00. */
