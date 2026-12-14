@@ -32,7 +32,7 @@
       "variantId": "endfynwn4n10gzq",
       "pricing": {
         "cardmarket": {
-          "updated": "2026-12-12T12:23:52.479Z",
+          "updated": "2026-12-13T12:23:52.829Z",
           "unit": "EUR",
           "idProduct": 918810,
           "avg": 0.03,
@@ -50,13 +50,13 @@
         },
         "tcgplayer": {
           "unit": "USD",
-          "updated": "2026-12-12T12:24:08.550Z",
+          "updated": "2026-12-13T12:24:08.992Z",
           "reverse-holofoil": {
             "productId": 727563,
             "lowPrice": 0.02,
             "midPrice": 0.23,
             "highPrice": 2.54,
-            "marketPrice": 0.19,
+            "marketPrice": 0.22,
             "directLowPrice": 0.14
           },
           "normal": {
@@ -64,7 +64,7 @@
             "lowPrice": 0.01,
             "midPrice": 0.15,
             "highPrice": 1.75,
-            "marketPrice": 0.14,
+            "marketPrice": 0.13,
             "directLowPrice": 0.05
           }
         }
@@ -80,7 +80,7 @@
       "variantId": "cm4kqul3x1bwlz1f",
       "pricing": {
         "cardmarket": {
-          "updated": "2026-12-12T12:23:52.479Z",
+          "updated": "2026-12-13T12:23:52.829Z",
           "unit": "EUR",
           "idProduct": 918810,
           "avg": 0.03,
@@ -98,13 +98,13 @@
         },
         "tcgplayer": {
           "unit": "USD",
-          "updated": "2026-12-12T12:24:08.550Z",
+          "updated": "2026-12-13T12:24:08.992Z",
           "reverse-holofoil": {
             "productId": 727563,
             "lowPrice": 0.02,
             "midPrice": 0.23,
             "highPrice": 2.54,
-            "marketPrice": 0.19,
+            "marketPrice": 0.22,
             "directLowPrice": 0.14
           },
           "normal": {
@@ -112,7 +112,7 @@
             "lowPrice": 0.01,
             "midPrice": 0.15,
             "highPrice": 1.75,
-            "marketPrice": 0.14,
+            "marketPrice": 0.13,
             "directLowPrice": 0.05
           }
         }
@@ -159,7 +159,7 @@
   "updated": "2026-11-15T19:30:18Z",
   "pricing": {
     "cardmarket": {
-      "updated": "2026-12-12T12:23:52.479Z",
+      "updated": "2026-12-13T12:23:52.829Z",
       "unit": "EUR",
       "idProduct": 918810,
       "avg": 0.03,
@@ -177,13 +177,13 @@
     },
     "tcgplayer": {
       "unit": "USD",
-      "updated": "2026-12-12T12:24:08.550Z",
+      "updated": "2026-12-13T12:24:08.992Z",
       "reverse-holofoil": {
         "productId": 727563,
         "lowPrice": 0.02,
         "midPrice": 0.23,
         "highPrice": 2.54,
-        "marketPrice": 0.19,
+        "marketPrice": 0.22,
         "directLowPrice": 0.14
       },
       "normal": {
@@ -191,7 +191,7 @@
         "lowPrice": 0.01,
         "midPrice": 0.15,
         "highPrice": 1.75,
-        "marketPrice": 0.14,
+        "marketPrice": 0.13,
         "directLowPrice": 0.05
       }
     }
