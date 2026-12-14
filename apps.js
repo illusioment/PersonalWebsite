@@ -22,6 +22,7 @@ window.HUB = {
     { id: "tools",       name: "Tools",       blurb: "Things that get a job done." },
     { id: "cards",       name: "Trading Cards", blurb: "Track what cards are worth, and make your own." },
     { id: "corner",      name: "Karly & Andrew's Corner", blurb: "Things we made for the two of us." },
+    { id: "todo",        name: "My To-Do List", blurb: "What I'm doing next. Private." },
     { id: "education",   name: "Education",   blurb: "Courses I'm working through, with notes, quizzes and calculators." },
     { id: "brain",       name: "Brain",       blurb: "Ideas and study notes. Private." },
     { id: "projects",    name: "Projects",    blurb: "Bigger builds, tracked from plan to done." },
@@ -48,6 +49,8 @@ window.HUB = {
     // The Brain and the notes are their own module, apart from the work site.
     { name: "Brain", desc: "The ideas from my conversations with Claude, and how they connect. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/brain/", status: "private", external: true },
     { name: "Study Notes", desc: "Private notes that go with the courses. Behind a password.", category: "brain", url: "https://personalwebsitework.netlify.app/notes/", status: "private", external: true },
+
+    { name: "To-Do List", desc: "Loose to-dos and projects with their steps. Behind a password.", category: "todo", url: "https://personalwebsite-desk.netlify.app/todo/", status: "private", external: true },
 
     // Horseshoe is its own module too: production and the time clock.
     { name: "Horseshoe", desc: "Production and the time clock. Sign-in required.", category: "horseshoe", url: "https://personalwebsitework.netlify.app/horseshoe/", status: "private", external: true },
