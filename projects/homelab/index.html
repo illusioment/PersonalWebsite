@@ -143,8 +143,16 @@ const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
 const VIEWS = [["overview", "Overview"], ["parts", "Parts and budget"], ["steps", "Setup checklist"], ["primer", "Networking primer"], ["notes", "Notes"]];
 
 /* ---------- saved state ---------- */
-const fresh = () => ({ choice: {}, price: {}, bought: {}, done: {}, notes: "", budget: P.budget, open: {} });
-function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") return Object.assign(fresh(), v); } catch (e) {} const s = fresh(); P.builds[0].pick.forEach((id) => { const g = groupOf(id); if (g) s.choice[g.id] = id; }); return s; }
+const fresh = () => ({ choice: {}, price: {}, bought: {}, done: {}, notes: "", budget: P.budget, open: {}, plan: P.version });
+/* Saved progress from before the current plan: swap the old default budget and build for the new ones, and leave anything changed by hand alone. */
+function upgrade(v) {
+  if (v.plan === P.version) return Object.assign(fresh(), v);
+  const s = Object.assign(fresh(), v, { plan: P.version }), old = P.builds.find((b) => b.id === P.previous.build);
+  if (s.budget === P.previous.budget) s.budget = P.budget;
+  if (!Object.values(s.bought).some(Boolean) && old.pick.every((id) => s.choice[groupOf(id).id] === id)) P.builds[0].pick.forEach((id) => { s.choice[groupOf(id).id] = id; });
+  return s;
+}
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") return upgrade(v); } catch (e) {} const s = fresh(); P.builds[0].pick.forEach((id) => { const g = groupOf(id); if (g) s.choice[g.id] = id; }); return s; }
 function groupOf(optId) { return P.parts.find((g) => g.options.some((o) => o[0] === optId)); }
 let S = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -198,7 +206,7 @@ function overview(main) {
   main.appendChild(shape);
 
   main.appendChild(el("h2", null, "About the video"));
-  main.appendChild(el("p", "sub", "The video builds one used Dell rack server for about $943. Its build is one of the three in Parts and budget. Here is how it holds up against your goals."));
+  main.appendChild(el("p", "sub", "The video builds one used Dell rack server for about $943. Its build is one of those in Parts and budget. Here is how it holds up against your goals."));
   const vid = el("div", "cols");
   [["What it gets right", P.video.agree], ["What to change", P.video.watch]].forEach(([h, list]) => { const p = el("div", "panel"), ul = el("ul", "plain"); list.forEach((t) => ul.appendChild(el("li", null, t))); p.append(el("h3", null, h), ul); vid.appendChild(p); });
   main.appendChild(vid);
@@ -280,7 +288,7 @@ function notes(main) {
   [out, inp, reset].forEach((b) => { b.type = "button"; }); file.type = "file"; file.accept = "application/json,.json"; file.hidden = true;
   out.addEventListener("click", () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" })); a.download = "homelab-progress.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   inp.addEventListener("click", () => file.click());
-  file.addEventListener("change", () => { const f = file.files[0]; if (!f) return; f.text().then((t) => { const v = JSON.parse(t); if (!v || typeof v !== "object" || typeof v.done !== "object") throw new Error("shape"); S = Object.assign(fresh(), v); save(); render(); }).catch(() => { msg.textContent = "That file isn't a saved progress file."; }); });
+  file.addEventListener("change", () => { const f = file.files[0]; if (!f) return; f.text().then((t) => { const v = JSON.parse(t); if (!v || typeof v !== "object" || typeof v.done !== "object") throw new Error("shape"); S = upgrade(v); save(); render(); }).catch(() => { msg.textContent = "That file isn't a saved progress file."; }); });
   reset.addEventListener("click", () => { if (reset.textContent !== "Really start over?") { reset.textContent = "Really start over?"; return; } localStorage.removeItem(KEY); S = load(); render(); });
   tools.append(out, inp, reset, file); main.append(tools, msg);
 }

@@ -2,12 +2,16 @@
    THE HOMELAB PLAN. Everything the tracker shows lives here.
    Edit text, prices or steps and save; index.html never changes.
    Keep each "id" as it is: ticks and choices are stored against it.
-   Prices are rough US figures from November 2026 (memory and drive
+   Prices are rough US figures from November and December 2026 (memory and drive
    prices are high and moving), and can be overridden on the page.
    ============================================================ */
 window.PLAN = {
-  budget: 3000,
-  priced: "November 2026",
+  /* Raise "version" when the budget or the first build changes. Saved progress
+     that still has the old default below is moved to the new one, once. */
+  version: 2,
+  previous: { budget: 3000, build: "b-quiet" },
+  budget: 1750,
+  priced: "November and December 2026, before sales tax",
 
   goals: [
     ["g-host", "Host this website from home", "The hub and its data jobs run on my own server, with GitHub kept as the backup copy."],
@@ -20,12 +24,14 @@ window.PLAN = {
   /* One choice per group. opt: [id, name, price, summary, good, watch] */
   parts: [
     { id: "server", name: "Server", what: "The computer that runs everything. It runs Proxmox, which splits one machine into many virtual ones.", options: [
+      ["srv-custom", "New custom tower, 64 GB", 865, "Intel i5-14400 with its own cooler ($170), MSI PRO B760M-P DDR4 board ($110), two TEAMGROUP Elite 32 GB DDR4-3200 kits ($400), MSI MAG A650GN II power supply ($50), Fractal Node 804 case ($135).", "All new parts, no graphics card to feed, and space for up to ten 3.5-inch drives. Older DDR4 memory keeps the price down.", "Ask the seller about the board's BIOS version before buying: an older one may need an update before it starts with a 14th-gen chip. The board connects four SATA drives without an add-in card."],
       ["srv-tiny", "Used business mini PC, 32 GB", 300, "Lenovo Tiny, Dell Micro or HP Mini, a few years old.", "Silent, sips power (about 10–20 W), fits on a shelf, cheap to replace.", "Limited memory and no room for big drives, so pair it with a NAS."],
       ["srv-ws", "Mini workstation, 64 GB", 1150, "Minisforum MS-01 or MS-A2 class, bought bare and filled with memory and an SSD.", "Quiet, fast, 10-gigabit networking, room for three SSDs and a card.", "New memory is expensive right now; the bare box is only part of the bill."],
       ["srv-r640", "Used Dell PowerEdge R640, 96 GB (the video's pick)", 745, "Bare server about $250, memory about $420, a 1-gigabit network card, drive caddies and a wall mount.", "Huge capacity for the money: two Xeon processors and cheap older memory. Remote management built in.", "Loud enough that it needs a garage or closet. Likely 120–200 W around the clock, which is roughly $200–300 a year in power. Big: about 30 inches deep."],
       ["srv-n150", "New budget mini PC, 16 GB", 200, "A small Intel N150 box.", "Cheapest way to start learning; under 10 W.", "Fine for a few apps, too small for many virtual machines."]
     ] },
     { id: "ssd", name: "Boot drive", what: "A small new SSD that holds Proxmox itself. Buy this one new.", options: [
+      ["ssd-1tb", "Kingston NV3 1 TB", 157, "M.2 NVMe. Holds Proxmox, the virtual machines and the SQL Server databases.", "Fast, and big enough for the system and databases together.", "A single SSD is a single point of failure. A second one (about $157) can mirror it; that is easiest to set up on day one."],
       ["ssd-new", "New 256–500 GB SSD", 60, "2.5-inch SATA for the Dell, or M.2 for a mini PC.", "New means a known lifespan.", "Mini PCs often include one already; set this to $0 if so."],
       ["ssd-none", "Already included", 0, "The machine ships with an SSD.", "", ""]
     ] },
@@ -37,7 +43,7 @@ window.PLAN = {
     ] },
     { id: "drives", name: "Hard drives", what: "Always at least two, mirrored, so one can die without losing anything. Drive prices have roughly doubled since 2024.", options: [
       ["hdd-2x8", "2 × 8 TB NAS drives (8 TB usable)", 800, "WD Red Plus, Seagate IronWolf or Toshiba N300.", "Plenty for documents and years of phone photos.", "Check they are CMR, not SMR."],
-      ["hdd-2x4", "2 × 4 TB NAS drives (4 TB usable)", 390, "Same families, smaller.", "Cheapest sensible start; swap for bigger later.", "Fills quickly if you store video."],
+      ["hdd-2x4", "2 × 4 TB NAS drives (4 TB usable)", 390, "WD Red Plus WD40EFZZ, about $195 each.", "Cheapest sensible start; swap for bigger later.", "Fills quickly if you store video."],
       ["hdd-2x12", "2 × 12 TB NAS drives (12 TB usable)", 1070, "Room for camera footage and media.", "Best price per terabyte among NAS drives.", "A big slice of the budget."],
       ["hdd-sas", "2 × used 2.5-inch SAS drives for the Dell", 150, "About 2 TB each, mirrored.", "Very cheap.", "Small, and used drives need a health check on arrival."]
     ] },
@@ -56,6 +62,7 @@ window.PLAN = {
       ["ap-u7", "UniFi U7 Lite access point", 99, "Wi-Fi 7, powered from the switch.", "Each Wi-Fi name maps to its own VLAN.", "Needs a PoE port or injector."]
     ] },
     { id: "ups", name: "Battery backup (UPS)", what: "Keeps things running through a flicker and shuts the server down cleanly in an outage. Sudden power loss is how drives get corrupted.", options: [
+      ["ups-cp1000", "CyberPower CP1000PFCLCD", 181, "1000 VA / 600 W, sine wave, with a USB cable to the server.", "Enough to ride out a flicker and shut the tower down cleanly.", ""],
       ["ups-1000", "1000–1500 VA UPS", 200, "APC or CyberPower, with a USB cable to the server or NAS.", "Minutes of runtime for a mini PC and NAS.", "A rack server drains it much faster."],
       ["ups-none", "None for now", 0, "", "", "Accept the risk for the first weeks only."]
     ] },
@@ -70,7 +77,8 @@ window.PLAN = {
   ],
 
   builds: [
-    { id: "b-quiet", name: "Quiet build", note: "Recommended. Lives in the house, low power bill, files on their own box.", pick: ["srv-tiny", "ssd-none", "nas-ugreen", "hdd-2x8", "gw-max", "sw-poe", "ap-keep", "ups-1000", "off-cloud", "misc-kit"] },
+    { id: "b-tower", name: "Custom tower", note: "The current plan. Built from new parts, with the drives inside. Uses the current router for now.", pick: ["srv-custom", "ssd-1tb", "nas-inside", "hdd-2x4", "gw-keep", "sw-none", "ap-keep", "ups-cp1000", "off-cloud", "misc-none"] },
+    { id: "b-quiet", name: "Quiet build", note: "The first recommendation. Lives in the house, low power bill, files on their own box.", pick: ["srv-tiny", "ssd-none", "nas-ugreen", "hdd-2x8", "gw-max", "sw-poe", "ap-keep", "ups-1000", "off-cloud", "misc-kit"] },
     { id: "b-video", name: "The video's build", note: "One big used server and nothing else. Cheapest, loudest.", pick: ["srv-r640", "ssd-new", "nas-inside", "hdd-sas", "gw-keep", "sw-none", "ap-keep", "ups-none", "off-cloud", "misc-none"] },
     { id: "b-power", name: "Garage powerhouse", note: "The video's server plus proper networking and storage. Needs a garage or closet.", pick: ["srv-r640", "ssd-new", "nas-ugreen", "hdd-2x8", "gw-max", "sw-poe", "ap-u7", "ups-1000", "off-cloud", "misc-kit"] }
   ],
@@ -81,7 +89,7 @@ window.PLAN = {
       ["p0-data", "Measure what you need to store", "Check how much is in Google Drive, Google Photos and on your phones. Double it for growth. That number picks your drive size."],
       ["p0-spot", "Pick where it will live", "It needs power, a wired network cable back to the router, airflow, and for a rack server a door between it and anywhere you sit."],
       ["p0-isp", "Check your internet connection", "Note your upload speed (it limits how fast files reach you when away). Ask your provider, or check the router's WAN address, to learn whether you are behind CGNAT. Either way this plan works, because nothing here needs an open port."],
-      ["p0-build", "Choose a build in Parts and budget", "Start from one of the three builds and adjust. Leave a few hundred dollars unspent; something always comes up."],
+      ["p0-build", "Choose a build in Parts and budget", "Start from one of the builds and adjust. Leave a few hundred dollars unspent; something always comes up."],
       ["p0-pw", "Set up a password manager", "Every device here gets its own long random password. Bitwarden or 1Password is fine. Turn on two-step sign-in for it."]
     ] },
     { id: "p1", name: "Network foundation", goal: "A network split into zones, so one compromised gadget can't reach your files.", steps: [
@@ -94,7 +102,7 @@ window.PLAN = {
       ["p1-ups", "Plug in the battery backup", "Server, NAS, gateway and modem go on the battery side. Connect the USB cable so it can trigger a clean shutdown."]
     ] },
     { id: "p2", name: "Server", goal: "Proxmox running, locked down, with a first virtual machine.", steps: [
-      ["p2-fw", "Update firmware before anything else", "On a used Dell: update the BIOS and the iDRAC remote-management controller, reset iDRAC to a new password, and put its port on the Servers network. Never let iDRAC face the internet."],
+      ["p2-fw", "Update firmware before anything else", "On the custom tower: update the motherboard BIOS. On a used Dell: update the BIOS and the iDRAC remote-management controller, reset iDRAC to a new password, and put its port on the Servers network. Never let iDRAC face the internet."],
       ["p2-test", "Test used parts on arrival", "Run a memory test overnight and check each drive's health report (SMART). Return anything doubtful while you still can."],
       ["p2-pve", "Install Proxmox", "Write the installer to a USB stick, boot from it, and install onto the new SSD. You only need a screen and keyboard for this step."],
       ["p2-hard", "Lock down Proxmox", "Apply updates, create your own admin user instead of using root day to day, turn on two-step sign-in for the web page, and keep that page reachable from Main and Servers only."],
