@@ -55,6 +55,9 @@ window.HUB = {
     // Horseshoe is its own module too: production and the time clock.
     { name: "Horseshoe", desc: "Production and the time clock. Sign-in required.", category: "horseshoe", url: "https://personalwebsitework.netlify.app/horseshoe/", status: "private", external: true },
 
+    // The storefront draft lives on the password-protected site.
+    { name: "Pottery Storefront", desc: "Draft website for handmade crystalline pottery, with an order form. Sign-in required.", category: "experiments", url: "https://personalwebsite-desk.netlify.app/pottery/", status: "private", external: true },
+
     // Copy this line, remove the two slashes, and fill it in:
     // { name: "My App", desc: "What it does in one sentence.", category: "tools", url: "tools/my-app/", status: "new" },
   ]
