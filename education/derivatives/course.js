@@ -123,7 +123,7 @@ window.COURSE = {
         { q: "Why can backwardation become extreme while contango cannot?", options: ["Exchanges limit contango", "Storage arbitrage caps contango, but nothing lets you sell metal you don't have", "Interest rates cap backwardation", "Speculators only trade backwardations"], a: 1, why: "In contango anyone can buy, store and deliver. In backwardation the reverse trade needs physical metal now, which is the thing in short supply." },
         { q: "You hold long futures and roll them each month in a steady backwardation with flat spot prices. Over time you:", options: ["Lose the roll each month", "Gain the roll each month", "Break even", "Cannot roll in backwardation"], a: 1, why: "You sell the higher nearby and buy the lower deferred, and the deferred rises toward spot as it matures." }
       ],
-      practice: ["Take today's LME cash and 3-month copper prices from the Metals Desk. Work out the implied convenience yield with the carry calculator, assuming 5% interest and 1% storage.", "Do the same for aluminium and compare the two. Which market is tighter?"],
+      practice: ["Look up today's LME cash and 3-month copper prices on lme.com. Work out the implied convenience yield with the carry calculator, assuming 5% interest and 1% storage.", "Do the same for aluminium and compare the two. Which market is tighter?"],
       tools: ["carry"] },
 
     { id: "m4", title: "Hedging with futures", hours: 5, goal: "Size a hedge and know what risk remains.",
@@ -317,7 +317,7 @@ window.COURSE = {
         { id: "m10l2", title: "Warrants, stocks and official prices", body: [
           "Physical delivery on the LME is by warrant: a document of title to a specific lot in an approved warehouse. The seller chooses the location and brand, so a buyer taking delivery may get metal in an inconvenient place. This is why the LME is a market of last resort for physical metal and a pricing reference first.",
           "Daily stock reports show metal on warrant and cancelled warrants, which are earmarked to leave. Falling stocks and rising cancellations go with tightening spreads.",
-          "The official prices, set once a day, are the ones physical contracts reference. The closing prices are used for margining. The Metals Desk shows official cash and 3-month prices and the spread between them."
+          "The official prices, set once a day, are the ones physical contracts reference. The closing prices are used for margining. Both are published on lme.com."
         ] },
         { id: "m10l3", title: "COMEX, Shanghai and the arbitrage between them", body: [
           "COMEX in New York trades conventional monthly futures. Copper is 25,000 pounds, quoted in dollars per pound, deliverable in US warehouses. Shanghai trades in yuan per tonne including Chinese tax.",
@@ -344,7 +344,7 @@ window.COURSE = {
         { q: "You buy metal priced on the April average and sell it priced on the June average, both unhedged. You are exposed to:", options: ["Nothing; the tonnages match", "The difference between the April and June average prices", "Only the premium", "Only currency"], a: 1, why: "Matching tonnage is not enough. The two pricing periods differ, so you carry the price change between them until you hedge it." },
         { q: "One US hot-rolled coil contract moves from $1,000 to $1,050 a ton. A long position gains:", options: ["$50", "$500", "$1,000", "$5,000"], a: 2, why: "20 short tons × $50 = $1,000." }
       ],
-      practice: ["On the Metals Desk, find which LME metals are in backwardation today and check whether their stocks are falling.", "Take one real purchase and one real sale from work. Write out each pricing formula and identify the unhedged gap between them.", "Convert today's COMEX copper price to dollars per tonne and compare it with LME 3-month. What explains the difference?"],
+      practice: ["On lme.com, find which metals are in backwardation today and check whether their stocks are falling.", "Take one real purchase and one real sale from work. Write out each pricing formula and identify the unhedged gap between them.", "Convert today's COMEX copper price to dollars per tonne and compare it with LME 3-month. What explains the difference?"],
       tools: ["position", "carry"] },
 
     { id: "m11", title: "Spreads, risk management and the trader's routine", hours: 5, goal: "Size positions and limit losses before thinking about profits.",

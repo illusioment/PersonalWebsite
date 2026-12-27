@@ -81,7 +81,8 @@ const ppi = await section("ppi", "BLS producer price indexes", async () => {
 /* ---------- Census: average value of US imports, dollars per tonne before duty and freight ---------- */
 const IMPORTS = [["7403", "Refined copper", "copper"], ["7409", "Copper sheet and strip", "copper"], ["7601", "Unwrought aluminum", "aluminum"], ["7606", "Aluminum sheet and plate", "aluminum"],
   ["7208", "Hot-rolled steel sheet", "steel"], ["7209", "Cold-rolled steel sheet", "steel"], ["7210", "Coated steel sheet (galvanized, painted)", "steel"]];
-const imports = await section("imports", "Census import values", async () => {
+// Census needs a free key (api.census.gov/data/key_signup.html), saved as the repository secret CENSUS_API_KEY.
+const imports = !process.env.CENSUS_API_KEY ? old.imports || null : await section("imports", "Census import values", async () => {
   const key = process.env.CENSUS_API_KEY ? "&key=" + process.env.CENSUS_API_KEY : "", out = {};
   for (const [hs, name, metal] of IMPORTS) {
     const r = await get("https://api.census.gov/data/timeseries/intltrade/imports/hs?get=I_COMMODITY,CON_VAL_MO,CON_QY1_MO,UNIT_QY1&COMM_LVL=HS10&I_COMMODITY=" + hs + "*&time=from+" + (now.getUTCFullYear() - 5) + "-01" + key), text = await r.text();
