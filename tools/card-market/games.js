@@ -5,7 +5,7 @@ const usd = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const GAMES = {
   pokemon: {
-    name: "Pokémon", ratio: 88 / 63, data: "../../data/scan/", example: "charizard 4", source: "TCGplayer market price",
+    name: "Pokémon", lock: .78, ratio: 88 / 63, data: "../../data/scan/", example: "charizard 4", source: "TCGplayer market price",
     img: (c) => c[4] ? "https://assets.tcgdex.net/en/" + c[4] : "",
     async load(refs) {
       const got = await loadCards(refs.map((r) => r.id));
@@ -14,7 +14,7 @@ const GAMES = {
     }
   },
   yugioh: {
-    name: "Yu-Gi-Oh!", ratio: 86 / 59, data: "../../data/scan/yugioh/", example: "dark magician", source: "TCGplayer price for this printing",
+    name: "Yu-Gi-Oh!", lock: .75, ratio: 86 / 59, data: "../../data/scan/yugioh/", example: "dark magician", source: "YGOPRODeck price for this printing",
     printLabel: "Set code (printed under the picture)",
     img: (c) => "../../data/scan/yugioh/thumbs/" + c[0] + ".webp",
     async load(refs) {
@@ -40,7 +40,7 @@ const GAMES = {
     }
   },
   magic: {
-    name: "Magic", ratio: 88 / 63, data: "../../data/scan/magic/", example: "lightning bolt", source: "TCGplayer market price",
+    name: "Magic", lock: .80, ratio: 88 / 63, data: "../../data/scan/magic/", example: "lightning bolt", source: "TCGplayer market price",
     printLabel: "Set (check the symbol and number)",
     img: (c) => "https://cards.scryfall.io/small/front/" + c[0][0] + "/" + c[0][1] + "/" + c[0] + ".jpg",
     from(c) {

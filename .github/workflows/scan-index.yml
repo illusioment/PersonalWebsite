@@ -6,7 +6,7 @@ on:
     - cron: "43 10 * * 1"
   workflow_dispatch:
   push:
-    branches: [main, more-games]
+    branches: [main]
     paths:
       - scripts/scan-index.mjs
       - scripts/scan-test.mjs

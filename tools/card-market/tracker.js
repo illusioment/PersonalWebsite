@@ -1,6 +1,6 @@
 /* Scan and My Cards. Uses the helpers defined in index.html ($, el, money, image, loadCards, ...).
    The collection is saved in this browser only (localStorage "card-collection"). */
-const LOCK = .78, LEAD = .08, SURE = .88;      // how sure the scanner must be before it stops on a card
+const LEAD = .08, SURE = .88;                  // how sure the scanner must be before it stops on a card (see also "lock" in games.js)
 const CONDITIONS = ["Near mint", "Lightly played", "Moderately played", "Heavily played", "Damaged", "Graded"];
 const STALE = 12 * 3600e3;                     // refresh saved prices older than this
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -193,7 +193,7 @@ async function loop() {
   scan.busy = false;
 }
 function onFrame(r) {
-  const top = r.hits[0], good = r.score >= LOCK && r.lead >= LEAD, near = r.score >= LOCK - .12;
+  const top = r.hits[0], good = r.score >= GAMES[game].lock && r.lead >= LEAD, near = r.score >= GAMES[game].lock - .12;
   $("stage").classList.toggle("near", near);
   const twins = r.hits.filter((h) => h.twin).map((h) => h.i);
   if (scan.ignore != null) {   // don't re-read the card that was just handled until it leaves the frame
@@ -229,8 +229,8 @@ async function usePhoto(file) {
   bmp.close();
   if (r.type === "switched") return;
   if (r.type === "error") { hint("The scanner stopped working. Reload the page to try again."); return; }
-  if (r.score < LOCK - .2) { hint("No " + GAMES[game].name + " card found in that photo. Fill most of the picture with one card, keep it upright, and check the game above."); if (scan.stream) $("again").hidden = false; return; }
-  lock(r, r.score >= LOCK && r.lead >= LEAD);
+  if (r.score < GAMES[game].lock - .2) { hint("No " + GAMES[game].name + " card found in that photo. Fill most of the picture with one card, keep it upright, and check the game above."); if (scan.stream) $("again").hidden = false; return; }
+  lock(r, r.score >= GAMES[game].lock && r.lead >= LEAD);
 }
 
 /* Turn a line of the card library into the fields the rest of the page uses. */

@@ -16,7 +16,7 @@ import { evaluate } from "./scan-test.mjs";
 const { DIMS, prepare, describe, whiten, Matcher } = globalThis.CardMatch;
 const GAME = process.argv[2] || "pokemon";
 const DIR = "data/scan/" + (GAME === "pokemon" ? "" : GAME + "/");
-const MIN_NEW = process.env.REBUILD || process.env.FORCE ? 1 : 10; // wait for a few new cards before saving again
+const MIN_NEW = process.env.REBUILD || process.env.FORCE ? 1 : { pokemon: 10, yugioh: 40, magic: 200 }[GAME]; // wait for some new cards before saving again, to keep the repository small
 const VERSION = 1;              // raise this when match.js changes how fingerprints work
 const HEADERS = { "user-agent": "PersonalWebsite card scanner index", accept: "application/json;q=0.9,*/*;q=0.8" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
