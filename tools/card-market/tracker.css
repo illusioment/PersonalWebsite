@@ -13,6 +13,10 @@
 .stage.locked .guide { border-color: var(--leaf); border-width: 4px; }
 .stage .intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #03100D; }
 .stage .intro p { margin: 0; color: var(--muted); max-width: 30ch; }
+.games { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#games button { flex: 1 1 auto; padding: 8px 10px; }
+#mineGames .num { font-size: 13px; margin-left: 4px; }
+.games button[aria-pressed="true"] { border-color: var(--sun); color: var(--sun); }
 .hint { min-height: 24px; margin: 12px 4px; color: var(--muted); }
 .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ghost.big, .primary.big { min-height: 44px; }
@@ -26,6 +30,8 @@
 .kicker { color: var(--leaf); margin: 0 0 4px; }
 .kicker.unsure { color: var(--sun); }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.fields .full { grid-column: 1 / -1; }
+.fields.prints { margin-bottom: -6px; }
 .fields label { display: block; color: var(--muted); font-size: 13px; }
 .fields select, .fields input, .t-filter { width: 100%; margin-top: 4px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; min-width: 0; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }

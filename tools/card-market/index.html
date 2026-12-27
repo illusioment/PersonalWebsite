@@ -167,12 +167,13 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
 
   <main id="viewScan" hidden>
     <h1>Scan a card</h1>
-    <p class="lede">Point your camera at a Pokémon card to see what it is and what it sells for, then add it to your collection.</p>
+    <p class="lede">Point your camera at a Pokémon, Yu-Gi-Oh! or Magic card to see what it is and what it sells for, then add it to your collection.</p>
     <div class="scan">
       <div>
+        <div class="games" id="games" role="group" aria-label="Card game"></div>
         <div class="stage" id="stage">
           <video id="cam" playsinline muted hidden></video>
-          <div class="guide"></div>
+          <div class="guide" id="guide"></div>
           <div class="intro" id="intro">
             <p>Lay the card on a plain surface, right way up, in good light.</p>
             <button class="primary big" id="startCam" type="button">Start camera</button>
@@ -191,7 +192,7 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
         <div id="found"></div>
         <p class="session" id="session"></p>
         <label class="sub" for="finder">Or find it by name and number</label>
-        <input class="t-filter finder" type="search" id="finder" placeholder="charizard 4" autocomplete="off">
+        <input class="t-filter finder" type="search" id="finder" autocomplete="off">
         <div class="choices" id="finderOut" style="margin-top: 10px"></div>
       </div>
     </div>
@@ -207,6 +208,7 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
     <div id="mineBody" hidden>
       <div class="tiles" id="mineTiles"></div>
       <div class="panel t-chart" id="mineChart" hidden></div>
+      <div class="games" id="mineGames" role="group" aria-label="Show cards from" hidden></div>
       <div class="t-tools">
         <input class="t-filter" type="search" id="mineFilter" placeholder="Filter my cards" aria-label="Filter my cards" autocomplete="off">
         <select id="mineSort" aria-label="Sort my cards">
@@ -273,8 +275,9 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
   </main>
 
   <footer>
-    Prices come from TCGplayer (US dollars) and Cardmarket (euros) through the open TCGdex API. The market overview is a daily snapshot of the newest sets; search covers every card.
-    For information only, not buying or selling advice. This is an unofficial fan tool, not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company.
+    Prices come from TCGplayer (US dollars) and Cardmarket (euros) through the open TCGdex API. The market overview is a daily snapshot of the newest sets; search covers every Pokémon card.
+    Yu-Gi-Oh! cards and prices come from YGOPRODeck, and Magic cards and prices from Scryfall.
+    For information only, not buying or selling advice. This is an unofficial fan tool, not affiliated with Nintendo, Creatures, GAME FREAK, The Pokémon Company, Konami or Wizards of the Coast. Card names and pictures belong to their owners.
   </footer>
 </div>
 
@@ -347,7 +350,7 @@ function image(c, quality) {
   if (!c.img) return el("div", cls);
   const img = el("img", cls);
   img.alt = ""; img.loading = "lazy";
-  img.src = c.img + "/" + quality + ".webp";
+  img.src = /\.(jpg|webp)$/.test(c.img) ? c.img : c.img + "/" + quality + ".webp";
   img.addEventListener("error", () => img.replaceWith(el("div", cls)));
   return img;
 }
@@ -639,6 +642,7 @@ $("sort").addEventListener("change", (e) => { state.sort = e.target.value; rende
   renderOverview();
 })();
 </script>
+<script src="games.js"></script>
 <script src="tracker.js"></script>
 </body>
 </html>

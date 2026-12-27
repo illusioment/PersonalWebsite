@@ -3,9 +3,10 @@
 import "../tools/card-market/match.js";
 const { DIMS, prepare } = globalThis.CardMatch;
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const W = 164, H = 230, CW = 126, CH = 176;   // photo size, and the guide frame inside it
+const W = 164, H = 230, CW = 126;   // photo size, and the guide frame inside it
 
-export function photo(card, bg, r, hard) {
+export function photo(card, bg, r, hard, ratio = 88 / 63) {
+  const CH = CW * ratio;
   const R = (m) => (r() * 2 - 1) * m, out = new Uint8ClampedArray(W * H * 3);
   const cx = W / 2 + R(CW * .05 * hard), cy = H / 2 + R(CH * .04 * hard), sc = 1 + R(.08 * hard), rot = R(.07 * hard);
   const q = [];
@@ -34,16 +35,16 @@ export function photo(card, bg, r, hard) {
   }
   return { w: W, h: H, ch: 3, data: out };
 }
-export const GUIDE = [{ cx: W / 2, cy: H / 2, w: CW }];
 
-export async function evaluate(M, cards, load, count) {
+export async function evaluate(M, cards, load, count, ratio = 88 / 63) {
+  const GUIDE = [{ cx: W / 2, cy: H / 2, w: CW, ratio }];
   const r = rng(7), rep = { tests: 0, exact: 0, sameArt: 0, top4: 0, ms: 0, right: [], wrong: [], absent: [], nothing: [], misses: [] };
   const sim = (a, b) => { let s = 0; for (let d = 0; d < DIMS; d++) s += M.v[a * DIMS + d] * M.v[b * DIMS + d]; return s * M.fn[a] * M.fn[b]; };
   let prev = null;
   for (let t = 0; t < count; t++) {
     const i = r() * cards.length | 0, im = await load(cards[i]);
     if (!im) continue;
-    const p = prepare(photo(im, prev, r, 1)), t0 = performance.now(), res = M.identify(p, GUIDE);
+    const p = prepare(photo(im, prev, r, 1, ratio)), t0 = performance.now(), res = M.identify(p, GUIDE);
     rep.ms += performance.now() - t0; rep.tests++;
     const [a, b] = res.hits, okArt = a[0] === i || sim(a[0], i) > .9;
     if (a[0] === i) rep.exact++;
@@ -51,12 +52,12 @@ export async function evaluate(M, cards, load, count) {
     if (res.hits.slice(0, 4).some((h) => h[0] === i)) rep.top4++;
     const rival = res.hits.find((h) => sim(h[0], a[0]) <= .9);
     (okArt ? rep.right : rep.wrong).push([+a[1].toFixed(3), +(a[1] - (rival ? rival[1] : b[1])).toFixed(3)]);
-    if (!okArt) rep.misses.push([cards[i][0], cards[i][1], cards[a[0]][0], +a[1].toFixed(3), +sim(a[0], i).toFixed(2)]);
+    if (!okArt) rep.misses.push([cards[i][0], cards[i][1], cards[a[0]][1], +a[1].toFixed(3), +sim(a[0], i).toFixed(2)]);
     if (t % 5 === 0) {   // a card we don't know, and a frame with no card in it
       const skip = new Set(); for (let k = 0; k < cards.length; k++) if (sim(k, i) > .8) skip.add(k);
       const put = (list, x) => { const rv = x.hits.find((h) => sim(h[0], x.hits[0][0]) <= .9); list.push([+x.hits[0][1].toFixed(3), +(x.hits[0][1] - (rv ? rv[1] : 0)).toFixed(3)]); };
       put(rep.absent, M.identify(p, GUIDE, { skip }));
-      put(rep.nothing, M.identify(prepare(photo(null, im, r, 1)), GUIDE));
+      put(rep.nothing, M.identify(prepare(photo(null, im, r, 1, ratio)), GUIDE));
     }
     prev = im;
   }

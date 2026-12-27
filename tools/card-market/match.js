@@ -135,12 +135,12 @@
       for (const i of ids) { let s = 0; const o = i * DIMS; for (let d = 0; d < DIMS; d++) s += q[d] * V[o + d]; s *= this.fn[i]; if (s > bs) { bs = s; bi = i; } }
       return [bi, bs];
     }
-    /* Identify the card near the given outlines. guides: [{cx, cy, w}] in pixels of p. */
+    /* Identify the card near the given outlines. guides: [{cx, cy, w, ratio}] in pixels of p; ratio is card height / width. */
     identify(p, guides, opts) {
       opts = opts || {};
       const starts = [];
       for (const g of guides) for (const sc of [.86, .93, 1, 1.07, 1.14]) for (const dx of [-.055, 0, .055]) for (const dy of [-.045, 0, .045]) for (const r of [-.06, 0, .06]) {
-        const w = g.w * sc, h = w * 88 / 63, cx = g.cx + dx * g.w, cy = g.cy + dy * g.w * 1.4, c = Math.cos(r), s = Math.sin(r), q = [];
+        const w = g.w * sc, h = w * (g.ratio || 88 / 63), cx = g.cx + dx * g.w, cy = g.cy + dy * g.w * 1.4, c = Math.cos(r), s = Math.sin(r), q = [];
         for (const [x, y] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) q.push(cx + x * c - y * s, cy + x * s + y * c);
         this.query(p, q);
         const t = this.top(12, true, opts.skip);

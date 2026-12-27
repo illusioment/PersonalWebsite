@@ -1,13 +1,17 @@
 /* Scan and My Cards. Uses the helpers defined in index.html ($, el, money, image, loadCards, ...).
    The collection is saved in this browser only (localStorage "card-collection"). */
-const LOCK = .78, LEAD = .08, SURE = .88;      // how sure the scanner must be before it stops on a card
+const LEAD = .08, SURE = .88;                  // how sure the scanner must be before it stops on a card (see also "lock" in games.js)
 const CONDITIONS = ["Near mint", "Lightly played", "Moderately played", "Heavily played", "Damaged", "Graded"];
 const STALE = 12 * 3600e3;                     // refresh saved prices older than this
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const variantName = (k) => { const s = String(k || "").replace(/([A-Z])/g, " $1").replace(/-/g, " ").toLowerCase().trim(); return s ? s[0].toUpperCase() + s.slice(1) : "Standard"; };
+const kindName = (k) => { const s = String(k || "").replace(/([A-Z])/g, " $1").replace(/-/g, " ").toLowerCase().trim(); return s ? s[0].toUpperCase() + s.slice(1) : "Standard"; };
 const amount = (v) => { const n = parseFloat(String(v).replace(/[$,\s]/g, "")); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
 const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
 const localDay = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+/* What version a saved card is, in words. Yu-Gi-Oh! versions are a set code and a rarity. */
+const variantName = (k, game) => game === "yugioh" ? (k ? k.split("|")[1] : "Set not chosen") : kindName(k);
+const live = new Map();                        // cards priced since the page opened
 
 /* ---------- Saved collection ---------- */
 const store = { items: [], days: [] };
@@ -50,31 +54,28 @@ function toast(text, action, fn) {
 
 /* ---------- Add form, shared by the scanner and the market ---------- */
 const byLikely = (v) => ["normal", "holofoil", "reverse-holofoil"].indexOf(v.key) + 1 || 9;
-function variantsOf(c) { return [...(c.variants || [])].sort((a, b) => byLikely(a) - byLikely(b)); }
+function variantsOf(c) { if (c.game === "yugioh") return c.variants; return [...(c.variants || [])].sort((a, b) => byLikely(a) - byLikely(b)); }
 function field(label, input) { const l = el("label", null, label); l.appendChild(input); return l; }
 function picker(options, value) { const s = el("select"); options.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; s.appendChild(o); }); s.value = value; return s; }
 function numberBox(value, placeholder, mode) { const i = el("input"); i.type = "text"; i.inputMode = mode; i.value = value == null ? "" : value; i.placeholder = placeholder || ""; i.autocomplete = "off"; return i; }
-const variantOptions = (vs, current) => {
-  const o = vs.map((v) => [v.key, variantName(v.key)]);
-  if (!o.some(([k]) => k === (current || ""))) o.push([current || "", variantName(current)]);
-  return o;
-};
 function addForm(c, onPrice, onAdded) {
   const box = el("div"), vs = variantsOf(c), f = el("div", "fields");
-  const variant = picker(vs.length ? vs.map((v) => [v.key, variantName(v.key)]) : [["", "Standard"]], vs.length ? vs[0].key : "");
+  const variant = picker(vs.length ? vs.map((v) => [v.key, v.label || kindName(v.key)]) : [["", "Standard"]], vs.length ? vs[0].key : "");
   const cond = picker(CONDITIONS.map((x) => [x, x]), CONDITIONS[0]);
   const qty = numberBox(1, "1", "numeric"), paid = numberBox(null, "Optional", "decimal");
-  f.append(field("Version", variant), field("Condition", cond), field("How many", qty), field("Paid each ($)", paid));
-  const price = () => { const v = vs.find((x) => x.key === variant.value); return v ? v.market : null; };
-  variant.addEventListener("change", () => onPrice && onPrice(price()));
-  if (onPrice) onPrice(price());
+  const which = field(c.game === "yugioh" ? GAMES.yugioh.printLabel : "Version", variant);
+  if (c.game === "yugioh") which.className = "full";
+  f.append(which, field("Condition", cond), field("How many", qty), field("Paid each ($)", paid));
+  const pickd = () => vs.find((x) => x.key === variant.value) || {}, price = () => pickd().market ?? null;
+  variant.addEventListener("change", () => onPrice && onPrice(price(), pickd()));
+  if (onPrice) onPrice(price(), pickd());
   const add = btn("primary big", "Add to My Cards", () => {
     const n = Math.min(9999, Math.max(1, parseInt(qty.value, 10) || 1)), p = amount(paid.value);
     const same = store.items.find((x) => x.id === c.id && x.variant === variant.value && x.cond === cond.value && x.paid === p);
     let undo;
     if (same) { same.qty += n; same.price = price() ?? same.price; undo = () => { same.qty -= n; if (same.qty < 1) store.items = store.items.filter((x) => x !== same); }; }
     else {
-      const item = { uid: uid(), id: c.id, name: c.name, set: c.set || "", setId: c.setId || "", num: c.num || "", of: c.of || null, rarity: c.rarity || "", img: c.img || "", variant: variant.value, cond: cond.value, qty: n, paid: p, price: price(), at: Date.now(), added: Date.now() };
+      const v = pickd(), item = { uid: uid(), game: gameOf(c), id: c.id, api: c.api, name: c.name, set: v.set ?? c.set ?? "", setId: c.setId || "", num: v.num ?? c.num ?? "", of: c.of || null, rarity: v.rarity ?? c.rarity ?? "", approx: !!v.approx, img: c.img || "", variant: variant.value, cond: cond.value, qty: n, paid: p, price: price(), at: Date.now(), added: Date.now() };
       store.items.push(item); undo = () => { store.items = store.items.filter((x) => x.uid !== item.uid); };
     }
     const value = (price() || 0) * n;
@@ -87,24 +88,46 @@ function addForm(c, onPrice, onAdded) {
 }
 
 /* ---------- Scanner ---------- */
-const scan = { worker: null, cards: null, sets: {}, ready: false, stream: null, busy: false, paused: false, last: null, streak: 0, ignore: null, added: 0, value: 0, seq: 0, wait: new Map(), torch: false, misses: 0 };
-const GUIDE_W = 126, FRAME_W = 164, FRAME_H = 230, GUIDE_SHARE = .72;
+const scan = { worker: null, loading: null, cards: null, sets: {}, ready: false, stream: null, busy: false, paused: false, last: null, streak: 0, ignore: null, added: 0, value: 0, seq: 0, wait: new Map(), torch: false, misses: 0 };
+const GUIDE_W = 126, FRAME_W = 164, FRAME_H = 230;
+let game = "pokemon"; try { const g = localStorage.getItem("card-game"); if (GAMES[g]) game = g; } catch (e) {}
 const hint = (t) => { if ($("hint").textContent !== t) $("hint").textContent = t; };
 
 function startWorker() {
   if (scan.loading) return scan.loading;
   return scan.loading = new Promise((ok, no) => {
     const w = scan.worker = new Worker("worker.js");
-    const fail = (m) => { scan.loading = null; w.terminate(); no(new Error(m)); };
+    const fail = (m) => { if (scan.worker === w) { scan.loading = null; } w.terminate(); no(new Error(m)); };
+    scan.cancel = () => no(new Error("switched"));
     w.onerror = () => fail("worker");
     w.onmessage = (e) => {
+      if (scan.worker !== w) return;
       const m = e.data;
       if (m.type === "ready") { scan.cards = m.cards; scan.sets = m.sets; scan.ready = true; ok(); }
       else if (m.type === "error" && m.during === "load") fail(m.message);
       else { const f = scan.wait.get(m.id); scan.wait.delete(m.id); if (f) f(m); }
     };
-    w.postMessage({ type: "load" });
+    w.postMessage({ type: "load", data: new URL(GAMES[game].data, location.href).href });
   });
+}
+function setGame(g) {
+  if (!GAMES[g]) return;
+  const changed = g !== game; game = g;
+  try { localStorage.setItem("card-game", g); } catch (e) {}
+  document.querySelectorAll("#games button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.game === g)));
+  $("guide").style.aspectRatio = String(1 / GAMES[g].ratio); $("finder").placeholder = GAMES[g].example;
+  if (!changed) return;
+  const w = scan.worker, stop = scan.cancel; scan.worker = scan.loading = scan.cards = null; scan.ready = false; scan.ignore = null; if (w) w.terminate();
+  if (stop) stop();
+  for (const f of scan.wait.values()) f({ type: "switched" }); scan.wait.clear();
+  foundSeq++; $("found").textContent = ""; $("finder").value = ""; $("finderOut").textContent = "";
+  if (scan.stream) openLibrary(); else hint("");
+}
+async function openLibrary() {
+  const g = game;
+  if (!scan.ready) hint("Loading the " + GAMES[g].name + " card library. The first time takes a moment…");
+  try { await startWorker(); } catch (e) { if (g === game && e.message !== "switched") { hint("The card library couldn't be loaded. Check your connection, then try again."); stopCamera(); } return; }
+  if (g === game) resumeScan();
 }
 function identify(frames) {
   return new Promise((ok) => { const id = ++scan.seq; scan.wait.set(id, ok); scan.worker.postMessage({ type: "scan", id, frames }, frames.map((f) => f.buf)); });
@@ -118,7 +141,7 @@ function grab(src, cx, cy, guideW) {
   b.fillStyle = "#555"; b.fillRect(0, 0, big.width, big.height); b.imageSmoothingQuality = "high";
   const z = 2 / s; b.setTransform(z, 0, 0, z, -(cx - w / 2) * z, -(cy - h / 2) * z); b.drawImage(src, 0, 0); b.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, FRAME_W, FRAME_H);
-  return { w: FRAME_W, h: FRAME_H, guide: GUIDE_W, buf: c.getImageData(0, 0, FRAME_W, FRAME_H).data.buffer };
+  return { w: FRAME_W, h: FRAME_H, guide: GUIDE_W, ratio: GAMES[game].ratio, buf: c.getImageData(0, 0, FRAME_W, FRAME_H).data.buffer };
 }
 
 async function startCamera() {
@@ -140,9 +163,7 @@ async function startCamera() {
   const track = stream.getVideoTracks()[0], caps = track.getCapabilities ? track.getCapabilities() : {};
   $("torch").hidden = !caps.torch; scan.torch = false;
   track.addEventListener("ended", () => stopCamera());
-  hint(scan.ready ? "Fit one card inside the frame." : "Loading the card library (about 4 MB, first time only)…");
-  try { await startWorker(); } catch (e) { hint("The card library couldn't be loaded. Check your connection, then try again."); stopCamera(); return; }
-  resumeScan();
+  openLibrary();
 }
 function stopCamera(keep) {
   if (scan.stream) scan.stream.getTracks().forEach((t) => t.stop());
@@ -158,11 +179,12 @@ function resumeScan() {
 async function loop() {
   if (scan.busy) return;
   scan.busy = true;
-  while (scan.stream && !scan.paused && view === "scan") {
+  while (scan.stream && scan.ready && !scan.paused && view === "scan") {
     const v = $("cam");
     if (!v.videoWidth) { await new Promise((r) => setTimeout(r, 120)); continue; }
     const box = $("stage").getBoundingClientRect(), k = Math.max(box.width / v.videoWidth, box.height / v.videoHeight);
     const r = await identify([grab(v, v.videoWidth / 2, v.videoHeight / 2, $("stage").querySelector(".guide").offsetWidth / k)]);
+    if (r.type === "switched") continue;
     if (!scan.stream || scan.paused) break;
     if (r.type === "error") { hint("The scanner stopped working. Reload the page to try again."); break; }
     onFrame(r);
@@ -171,7 +193,7 @@ async function loop() {
   scan.busy = false;
 }
 function onFrame(r) {
-  const top = r.hits[0], good = r.score >= LOCK && r.lead >= LEAD, near = r.score >= LOCK - .12;
+  const top = r.hits[0], good = r.score >= GAMES[game].lock && r.lead >= LEAD, near = r.score >= GAMES[game].lock - .12;
   $("stage").classList.toggle("near", near);
   const twins = r.hits.filter((h) => h.twin).map((h) => h.i);
   if (scan.ignore != null) {   // don't re-read the card that was just handled until it leaves the frame
@@ -180,7 +202,7 @@ function onFrame(r) {
   }
   if (!good) {
     scan.streak = 0; scan.last = null; scan.misses++;
-    hint(near ? "Almost. Hold steady and tilt away from glare." : scan.misses > 25 ? "Not finding it. Try more light and a plain background, or search by name below." : "Fit one card inside the frame.");
+    hint(near ? "Almost. Hold steady and tilt away from glare." : scan.misses > 25 ? "Not finding it. Check the game above, add light, or search by name below." : "Fit one card inside the frame.");
     return;
   }
   scan.misses = 0;
@@ -199,37 +221,40 @@ async function usePhoto(file) {
   if (!file) return;
   if (scan.stream) { scan.paused = true; }
   hint("Reading the photo…");
-  try { await startWorker(); } catch (e) { hint("The card library couldn't be loaded. Check your connection, then try again."); return; }
+  try { await startWorker(); } catch (e) { if (e.message !== "switched") hint("The card library couldn't be loaded. Check your connection, then try again."); return; }
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { hint("That file couldn't be opened as a photo."); return; }
-  const fit = Math.min(bmp.width, bmp.height * 63 / 88);
+  const fit = Math.min(bmp.width, bmp.height / GAMES[game].ratio);
   const r = await identify([1, .8, .63, .5].map((s) => grab(bmp, bmp.width / 2, bmp.height / 2, fit * s)));
   bmp.close();
+  if (r.type === "switched") return;
   if (r.type === "error") { hint("The scanner stopped working. Reload the page to try again."); return; }
-  if (r.score < LOCK - .2) { hint("No card found in that photo. Fill most of the picture with one card and keep it upright."); if (scan.stream) $("again").hidden = false; return; }
-  lock(r, r.score >= LOCK && r.lead >= LEAD);
+  if (r.score < GAMES[game].lock - .2) { hint("No " + GAMES[game].name + " card found in that photo. Fill most of the picture with one card, keep it upright, and check the game above."); if (scan.stream) $("again").hidden = false; return; }
+  lock(r, r.score >= GAMES[game].lock && r.lead >= LEAD);
 }
 
 /* Turn a line of the card library into the fields the rest of the page uses. */
 function libCard(i) {
-  const [id, name, num, setId, path] = scan.cards[i], s = scan.sets[setId] || [];
-  return { id, name, num, setId, set: s[0] || setId, of: s[1] || null, img: path ? "https://assets.tcgdex.net/en/" + path : "", variants: [], usd: null, eur: null };
+  const c = scan.cards[i], s = scan.sets[c[3]] || [];
+  return { id: c[0], game, api: game === "yugioh" ? c[4] : undefined, name: c[1], num: c[2], setId: c[3], set: s[0] || c[3], of: s[1] || null, img: GAMES[game].img(c), variants: [], usd: null, eur: null };
 }
-const place = (c) => [c.set, c.num && "#" + c.num + (c.of ? "/" + c.of : "")].filter(Boolean).join(" · ");
+const place = (c) => [c.set, c.num && (gameOf(c) === "yugioh" ? c.num : "#" + c.num + (c.of ? "/" + c.of : ""))].filter(Boolean).join(" · ");
 async function priced(c) {
-  let live = null;
-  try { live = (await loadCards([c.id]))[0]; } catch (e) {}
-  if (!live && state.market) live = state.market.cards.find((x) => x.id === c.id);
-  return live ? { ...live, of: c.of, img: live.img || c.img, set: live.set || c.set } : { ...c, offline: true };
+  let got = null;
+  try { got = (await GAMES[gameOf(c)].load([c]))[0]; } catch (e) {}
+  if (!got) return { ...c, offline: true };
+  got = { ...got, of: c.of || got.of, img: got.img || c.img, set: got.set || c.set };
+  live.set(got.id, got); return got;
 }
 let foundSeq = 0;
 async function showFound(list, at, sure) {
   const seq = ++foundSeq, base = libCard(list[at].i), box = $("found"), panel = el("div", "panel");
   const head = el("div", "found"), info = el("div");
-  const twins = list.filter((x) => x.twin).length > 1;
+  const twins = game === "pokemon" && list.filter((x) => x.twin).length > 1;
   const kicker = el("p", "kicker mono" + (sure ? "" : " unsure"), sure ? (twins && !at ? "Check the set" : "Match") : "Best guess");
   const price = el("p", "big-price", "…"), note = el("div", "sub", "TCGplayer market price"), have = owned(base.id);
-  info.append(kicker, el("h2", null, base.name), el("div", "sub", place(base)), price, note);
+  const where = el("div", "sub", game === "magic" ? "" : place(base));
+  info.append(kicker, el("h2", null, base.name), where, price, note);
   if (have) info.appendChild(el("div", "sub", "You have " + have + " already"));
   head.append(image(base, "low"), info); head.firstChild.className = "art";
   const form = el("div", "sub"); form.style.margin = "18px 0"; form.textContent = "Getting the price…";
@@ -240,17 +265,35 @@ async function showFound(list, at, sure) {
   panel.append(others);
   box.textContent = ""; box.appendChild(panel);
   if (matchMedia("(max-width: 720px)").matches) box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const fill = (c) => {
+    form.className = ""; form.textContent = ""; where.textContent = place(c);
+    const art = head.firstChild, next = image(c, "low"); next.className = "art"; art.replaceWith(next);
+    form.appendChild(addForm(c, (p, v) => {
+      if (game === "yugioh") where.textContent = v && v.set ? v.set : "";
+      price.textContent = p != null ? money(p, "USD") : c.eur != null ? money(c.eur, "EUR") : "No price";
+      note.textContent = p != null ? (v && v.approx ? "Lowest TCGplayer price for any printing" : GAMES[game].source) : c.eur != null ? "Cardmarket trend price" : c.offline ? "The price feed couldn't be reached. You can still add it." : "No market price listed.";
+    }, (n, value) => {
+      foundSeq++; scan.added += n; scan.value += value; renderSession();
+      box.textContent = "";
+      if (scan.stream) { resumeScan(); if (matchMedia("(max-width: 720px)").matches) scrollTo({ top: 0 }); } else { scan.ignore = null; hint("Added. Ready for the next one."); }
+    }));
+  };
   const c = await priced(base);
   if (seq !== foundSeq) return;
-  form.className = ""; form.textContent = "";
-  form.appendChild(addForm(c, (p) => {
-    price.textContent = p != null ? money(p, "USD") : c.eur != null ? money(c.eur, "EUR") : "No price";
-    note.textContent = p != null ? "TCGplayer market price" : c.eur != null ? "Cardmarket trend price" : c.offline ? "The price feed couldn't be reached. You can still add it." : "Neither market lists a price.";
-  }, (n, value) => {
-    scan.added += n; scan.value += value; renderSession();
-    box.textContent = "";
-    if (scan.stream) { resumeScan(); if (matchMedia("(max-width: 720px)").matches) scrollTo({ top: 0 }); } else { scan.ignore = null; hint("Added. Ready for the next one."); }
-  }));
+  fill(c);
+  if (!GAMES[game].prints || c.offline) return;
+  let prints; try { prints = await GAMES[game].prints(c); } catch (e) { return; }
+  if (seq !== foundSeq || prints.length < 2) return;
+  const sel = el("select"), groups = [["Same picture", prints.filter((x) => x.art === c.art)], ["Other pictures", prints.filter((x) => x.art !== c.art)]];
+  for (const [label, list] of groups) if (list.length) {
+    const g = el("optgroup"); g.label = label;
+    list.forEach((x) => { const o = el("option", null, x.set + " #" + x.num + (x.year ? " (" + x.year + ")" : "")); o.value = x.id; g.appendChild(o); });
+    sel.appendChild(g);
+  }
+  sel.value = c.id;
+  sel.addEventListener("change", () => { const x = prints.find((y) => y.id === sel.value); live.set(x.id, x); fill(x); });
+  const wrap = el("div", "fields prints"), l = field(GAMES[game].printLabel, sel); l.className = "full"; wrap.appendChild(l);
+  form.before(wrap);
 }
 function choice(c, fn) {
   const b = btn("mini", null, fn), mid = el("div");
@@ -268,7 +311,7 @@ let findTimer;
 async function find() {
   const text = $("finder").value.trim().toLowerCase(), out = $("finderOut");
   if (text.length < 2) { out.textContent = ""; return; }
-  if (!scan.ready) { out.textContent = "Loading the card library…"; try { await startWorker(); } catch (e) { out.textContent = "The card library couldn't be loaded."; return; } if ($("finder").value.trim().toLowerCase() !== text) return; }
+  if (!scan.ready) { out.textContent = "Loading the card library…"; try { await startWorker(); } catch (e) { if (e.message !== "switched") out.textContent = "The card library couldn't be loaded."; return; } if ($("finder").value.trim().toLowerCase() !== text) return; }
   const strip = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = strip(text).split(/\s+/).map((w) => w.replace(/^#/, "")), hits = [];
   for (let i = 0; i < scan.cards.length; i++) {
@@ -276,14 +319,14 @@ async function find() {
     if (words.every((w) => { const [a, b] = w.split("/"), n = a.replace(/^0+(?=.)/, ""); return (num === n && (!b || +b === s[1])) || (!/^\d+(\/\d*)?$/.test(w) && hay.includes(w)); })) hits.push(i);
   }
   out.textContent = "";
-  if (!hits.length) { out.appendChild(el("p", "sub", "No card matches that. Try the name and the number, like “pikachu 58”.")); return; }
+  if (!hits.length) { out.appendChild(el("p", "sub", "No card matches that. Try just the name, or the name and number, like “" + GAMES[game].example + "”.")); return; }
   const shown = hits.slice(-12).reverse();
   shown.forEach((i) => out.appendChild(choice(libCard(i), () => { $("finder").value = ""; out.textContent = ""; scan.paused = true; if (scan.stream) $("again").hidden = false; showFound([{ i }], 0, true); })));
-  if (hits.length > 12) out.appendChild(el("p", "sub", (hits.length - 12) + " more. Add the card number or set to narrow it down."));
+  if (hits.length > 12) out.appendChild(el("p", "sub", (hits.length - 12) + " more. " + (game === "yugioh" ? "Type more of the name to narrow it down." : "Add the card number or set to narrow it down.")));
 }
 
 /* ---------- My Cards ---------- */
-const mine = { sort: "value", q: "", open: null, busy: false };
+const mine = { game: "", sort: "value", q: "", open: null, busy: false };
 const gainOf = (x) => x.price != null && x.paid != null ? (x.price - x.paid) * x.qty : null;
 const signed = (v) => (v > 0 ? "+" : "") + money(v, "USD");
 const gainClass = (v) => v == null || Math.abs(v) < .005 ? "flat" : v > 0 ? "up" : "down";
@@ -300,7 +343,17 @@ function renderCards() {
     tile("Paid", t.paid ? money(t.paid, "USD") : "–", "where you entered it"),
     tile("Cards", t.count.toLocaleString(), unique + (unique === 1 ? " different card" : " different cards"))
   );
-  renderValueChart(); renderMineRows(); renderSets();
+  renderValueChart(); renderGameFilter(); renderMineRows(); renderSets();
+}
+function renderGameFilter() {
+  const box = $("mineGames"), have = Object.keys(GAMES).filter((g) => store.items.some((x) => gameOf(x) === g)); box.textContent = "";
+  if (!have.includes(mine.game)) mine.game = "";
+  box.hidden = have.length < 2; if (have.length < 2) return;
+  for (const g of ["", ...have]) {
+    const worthNow = store.items.reduce((s, x) => s + (!g || gameOf(x) === g ? (x.price || 0) * x.qty : 0), 0);
+    const b = btn("ghost", (g ? GAMES[g].name : "All") + " ", () => { mine.game = g; mine.open = null; renderGameFilter(); renderMineRows(); });
+    b.appendChild(el("span", "num", money(worthNow, "USD"))); b.setAttribute("aria-pressed", String(mine.game === g)); box.appendChild(b);
+  }
 }
 function renderValueChart() {
   const box = $("mineChart"), d = store.days; box.textContent = ""; box.hidden = d.length < 2;
@@ -312,12 +365,12 @@ function renderValueChart() {
 function renderMineRows() {
   const q = mine.q.toLowerCase(), rows = $("mineRows"); rows.textContent = "";
   const by = { value: (a, b) => (b.price || 0) * b.qty - (a.price || 0) * a.qty, gain: (a, b) => (gainOf(b) ?? -Infinity) - (gainOf(a) ?? -Infinity) || 0, loss: (a, b) => (gainOf(a) ?? Infinity) - (gainOf(b) ?? Infinity) || 0, newest: (a, b) => b.added - a.added, name: (a, b) => a.name.localeCompare(b.name), set: (a, b) => a.set.localeCompare(b.set) || String(a.num).localeCompare(String(b.num), undefined, { numeric: true }) }[mine.sort];
-  const list = store.items.filter((x) => !q || (x.name + " " + x.set + " " + x.num).toLowerCase().includes(q)).sort(by);
+  const list = store.items.filter((x) => (!mine.game || gameOf(x) === mine.game) && (!q || (x.name + " " + x.set + " " + x.num).toLowerCase().includes(q))).sort(by);
   if (!list.length) { rows.appendChild(el("div", "state", "None of your cards match that.")); return; }
   list.forEach((x) => {
     const open = mine.open === x.uid, row = el("article", "t-row" + (open ? " open" : "")), g = gainOf(x);
     const head = btn("t-head", null, () => { mine.open = open ? null : x.uid; renderMineRows(); }); head.setAttribute("aria-expanded", String(open));
-    const mid = el("div"); mid.append(el("div", "name", x.name + (x.qty > 1 ? " ×" + x.qty : "")), el("div", "sub", place(x)), el("div", "sub", [variantName(x.variant), x.cond].join(" · ")));
+    const mid = el("div"); mid.append(el("div", "name", x.name + (x.qty > 1 ? " ×" + x.qty : "")), el("div", "sub", place(x)), el("div", "sub", [variantName(x.variant, gameOf(x)), x.cond, x.approx && x.price != null && "lowest price for any printing"].filter(Boolean).join(" · ")));
     const right = el("div", "right num", x.price != null ? money(x.price * x.qty, "USD") : "No price");
     if (g != null) right.appendChild(el("span", gainClass(g), signed(g)));
     head.append(image(x, "low"), mid, right); row.appendChild(head);
@@ -325,34 +378,46 @@ function renderMineRows() {
     rows.appendChild(row);
   });
 }
+function applyPrice(x, c) {   // copy today's price for the saved version onto the saved card
+  const v = c.variants.find((y) => y.key === x.variant);
+  if (v) { if (v.market != null) x.price = v.market; x.approx = !!v.approx; if (v.set != null) { x.set = v.set; x.num = v.num; x.rarity = v.rarity; } }
+}
 function editor(x) {
-  const box = el("div", "t-edit"), f = el("div", "fields");
-  const variant = picker(variantOptions(x.prices || [], x.variant), x.variant || "");
-  const cond = picker(CONDITIONS.map((c) => [c, c]), x.cond), qty = numberBox(x.qty, "1", "numeric"), paid = numberBox(x.paid, "Optional", "decimal");
-  f.append(field("Version", variant), field("Condition", cond), field("How many", qty), field("Paid each ($)", paid));
+  const box = el("div", "t-edit"), f = el("div", "fields"), g = gameOf(x), c = live.get(x.id);
+  const opts = c ? variantsOf(c).map((v) => [v.key, v.label || kindName(v.key)]) : [];
+  if (!opts.some(([k]) => k === (x.variant || ""))) opts.push([x.variant || "", g === "yugioh" && x.variant ? x.variant.replace("|", " · ") : variantName(x.variant, g)]);
+  const variant = picker(opts, x.variant || ""), which = field(g === "yugioh" ? GAMES.yugioh.printLabel : "Version", variant);
+  if (g === "yugioh") which.className = "full";
+  const cond = picker(CONDITIONS.map((k) => [k, k]), x.cond), qty = numberBox(x.qty, "1", "numeric"), paid = numberBox(x.paid, "Optional", "decimal");
+  f.append(which, field("Condition", cond), field("How many", qty), field("Paid each ($)", paid));
+  if (!c) priced(x).then((full) => {   // fetch the other versions, without disturbing anything already typed
+    if (full.offline || !box.isConnected) return;
+    const now = variant.value;
+    variantsOf(full).forEach((v) => { if (![...variant.options].some((o) => o.value === v.key)) { const o = el("option", null, v.label || kindName(v.key)); o.value = v.key; variant.appendChild(o); } });
+    variant.value = now;
+  });
   const a = el("div", "form-actions");
-  a.append(
-    btn("primary big", "Save", () => {
-      x.variant = variant.value; x.cond = cond.value; x.qty = Math.min(9999, Math.max(1, parseInt(qty.value, 10) || 1)); x.paid = amount(paid.value);
-      const v = (x.prices || []).find((p) => p.key === x.variant); if (v) x.price = v.market;
-      mine.open = null; saveStore(); renderCards();
-    }),
-    btn("ghost big", "Price history", async () => {
-      location.hash = "market"; showView("market"); showList(x.name, [], null, "price"); state.loading = true; renderList();
-      let c = []; try { c = await loadCards([x.id]); } catch (e) {}
-      if (!c.length && state.market) c = state.market.cards.filter((y) => y.id === x.id);
-      state.loading = false; state.empty = "The price feed couldn't be reached. Check your connection and try again."; state.cards = c; state.open = x.id; renderList(); loadHistory();
-    }),
-    btn("ghost big", "Remove", () => {
-      const i = store.items.indexOf(x); store.items.splice(i, 1); mine.open = null; saveStore(); renderCards();
-      toast(x.name + " removed", "Undo", () => { store.items.splice(i, 0, x); saveStore(); renderCards(); });
-    }));
+  a.append(btn("primary big", "Save", () => {
+    const changed = x.variant !== variant.value;
+    x.variant = variant.value; x.cond = cond.value; x.qty = Math.min(9999, Math.max(1, parseInt(qty.value, 10) || 1)); x.paid = amount(paid.value);
+    const full = live.get(x.id); if (full) { if (changed) x.price = null; applyPrice(x, full); }
+    mine.open = null; saveStore(); renderCards();
+  }));
+  if (g === "pokemon") a.append(btn("ghost big", "Price history", async () => {
+    location.hash = "market"; showView("market"); showList(x.name, [], null, "price"); state.loading = true; renderList();
+    let got = []; try { got = await GAMES.pokemon.load([x]); } catch (e) {}
+    state.loading = false; state.empty = "The price feed couldn't be reached. Check your connection and try again."; state.cards = got; state.open = x.id; renderList(); loadHistory();
+  }));
+  a.append(btn("ghost big", "Remove", () => {
+    const i = store.items.indexOf(x); store.items.splice(i, 1); mine.open = null; saveStore(); renderCards();
+    toast(x.name + " removed", "Undo", () => { store.items.splice(i, 0, x); saveStore(); renderCards(); });
+  }));
   box.append(f, a);
   return box;
 }
 function renderSets() {
   const box = $("mineSets"), m = new Map(); box.textContent = "";
-  for (const x of store.items) { if (!x.of || !x.setId) continue; const s = m.get(x.setId) || { name: x.set, of: x.of, nums: new Set() }; const n = parseInt(x.num, 10); if (String(x.num).match(/^\d+$/) && n <= x.of) s.nums.add(n); m.set(x.setId, s); }
+  for (const x of store.items) { if (!x.of || !x.setId || gameOf(x) !== "pokemon") continue; const s = m.get(x.setId) || { name: x.set, of: x.of, nums: new Set() }; const n = parseInt(x.num, 10); if (String(x.num).match(/^\d+$/) && n <= x.of) s.nums.add(n); m.set(x.setId, s); }
   const list = [...m.values()].filter((s) => s.nums.size).sort((a, b) => b.nums.size / b.of - a.nums.size / a.of).slice(0, 12);
   if (!list.length) return;
   box.appendChild(el("h2", null, "Set progress"));
@@ -360,19 +425,24 @@ function renderSets() {
 }
 async function refreshPrices(force) {
   if (mine.busy || !store.items.length) return;
-  const ids = [...new Set(store.items.filter((x) => force || !x.at || !x.prices || Date.now() - x.at > STALE).map((x) => x.id))];
-  if (!ids.length) return;
-  mine.busy = true; $("refresh").disabled = true; let ok = 0;
-  for (let i = 0; i < ids.length; i += 12) {
-    $("refresh").textContent = "Updating " + Math.min(i + 12, ids.length) + " of " + ids.length;
-    let got = []; try { got = await loadCards(ids.slice(i, i + 12)); } catch (e) {}
-    for (const c of got) { ok++; for (const x of store.items) if (x.id === c.id) {
-      x.prices = c.variants.map((v) => ({ key: v.key, market: v.market })); x.at = Date.now();
-      if (!x.variant && c.variants.length) x.variant = variantsOf(c)[0].key;
-      const v = c.variants.find((y) => y.key === x.variant); if (v) x.price = v.market;
-      if (c.rarity) x.rarity = c.rarity;
-    } }
-    if (!got.length && !ok) break;
+  const due = new Map();
+  for (const x of store.items) if (force || !x.at || Date.now() - x.at > STALE) due.set(x.id, x);
+  if (!due.size) return;
+  mine.busy = true; $("refresh").disabled = true; let ok = 0, done = 0;
+  for (const g of Object.keys(GAMES)) {
+    const list = [...due.values()].filter((x) => gameOf(x) === g), step = g === "pokemon" ? 12 : 40;
+    for (let i = 0; i < list.length; i += step) {
+      const part = list.slice(i, i + step); done += part.length;
+      $("refresh").textContent = "Updating " + done + " of " + due.size;
+      let got = []; try { got = await GAMES[g].load(part.map((x) => ({ id: x.id, api: x.api }))); } catch (e) {}
+      for (const c of got) { ok++; live.set(c.id, c); for (const x of store.items) if (x.id === c.id) {
+        x.at = Date.now();
+        if (!x.variant && g !== "yugioh" && c.variants.length) x.variant = variantsOf(c)[0].key;
+        applyPrice(x, c);
+      } }
+      if (!got.length) break;   // that price feed is down; try the next game
+      if (g !== "pokemon") await pause(150);
+    }
   }
   mine.busy = false; $("refresh").disabled = false; $("refresh").textContent = "Update prices";
   saveStore(); if (view === "cards" && !mine.open) renderCards();
@@ -381,8 +451,8 @@ async function refreshPrices(force) {
 function download(name, type, text) { const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 function exportCsv() {
   const q = (v) => { let s = v == null ? "" : String(v); if (/^[=+@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [["Card", "Set", "Number", "Rarity", "Version", "Condition", "Quantity", "Paid each (USD)", "Price each (USD)", "Value (USD)", "Added", "Card ID"]];
-  store.items.forEach((x) => rows.push([x.name, x.set, x.num, x.rarity, variantName(x.variant), x.cond, x.qty, x.paid, x.price, x.price == null ? null : (x.price * x.qty).toFixed(2), new Date(x.added).toISOString().slice(0, 10), x.id]));
+  const rows = [["Game", "Card", "Set", "Number", "Rarity", "Version", "Condition", "Quantity", "Paid each (USD)", "Price each (USD)", "Value (USD)", "Added", "Card ID"]];
+  store.items.forEach((x) => rows.push([GAMES[gameOf(x)].name, x.name, x.set, x.num, x.rarity, variantName(x.variant, gameOf(x)), x.cond, x.qty, x.paid, x.price, x.price == null ? null : (x.price * x.qty).toFixed(2), new Date(x.added).toISOString().slice(0, 10), x.id]));
   download("my-cards-" + localDay() + ".csv", "text/csv", "\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n"));
 }
 async function restore(file) {
@@ -429,4 +499,5 @@ $("backup").addEventListener("click", () => download("my-cards-backup-" + localD
 document.querySelectorAll("[data-restore]").forEach((b) => b.addEventListener("click", () => $("restoreFile").click()));
 $("restoreFile").addEventListener("change", (e) => { restore(e.target.files[0]); e.target.value = ""; });
 
-loadStore(); countTab(); showView(fromHash());
+Object.keys(GAMES).forEach((g) => { const b = btn("ghost big", GAMES[g].name, () => setGame(g)); b.dataset.game = g; $("games").appendChild(b); });
+setGame(game); loadStore(); countTab(); showView(fromHash());

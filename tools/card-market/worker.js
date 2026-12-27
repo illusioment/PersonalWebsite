@@ -1,8 +1,7 @@
 /* Runs the card matcher off the main thread so the camera view stays smooth. */
 importScripts("match.js");
 let ready = null, M = null;
-const DATA = "../../data/scan/";
-async function load() {
+async function load(DATA) {
   const meta = await (async () => { const r = await fetch(DATA + "cards.json"); if (!r.ok) throw new Error("cards " + r.status); return r.json(); })();
   const r = await fetch(DATA + "vectors.bin?v=" + encodeURIComponent(meta.updated));
   if (!r.ok) throw new Error("vectors " + r.status);
@@ -14,12 +13,12 @@ async function load() {
 onmessage = async (e) => {
   const m = e.data;
   try {
-    if (m.type === "load") { ready = ready || load(); postMessage({ type: "ready", ...(await ready) }); return; }
+    if (m.type === "load") { ready = ready || load(m.data); postMessage({ type: "ready", ...(await ready) }); return; }
     await ready;
     let best = null;
     for (const f of m.frames) {
       const p = CardMatch.prepare({ w: f.w, h: f.h, ch: 4, data: new Uint8ClampedArray(f.buf) });
-      const r = M.identify(p, [{ cx: f.w / 2, cy: f.h / 2, w: f.guide }], { k: 12 });
+      const r = M.identify(p, [{ cx: f.w / 2, cy: f.h / 2, w: f.guide, ratio: f.ratio }], { k: 12 });
       if (!best || r.hits[0][1] > best.hits[0][1]) best = r;
     }
     const D = CardMatch.DIMS, a = best.hits[0][0];
