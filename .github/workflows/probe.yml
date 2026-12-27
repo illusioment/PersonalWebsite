@@ -1,0 +1,10 @@
+name: Probe open sources
+on: { push: { branches: [open-probe] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          for i in 1 2 3 4 5; do curl -sS -m 40 -o o.json -w 'HTTP %%{http_code}\n' -G "https://api.gdeltproject.org/api/v2/doc/doc" --data-urlencode 'query=("copper price" OR "copper prices" OR "copper futures" OR "copper mine" OR "aluminum prices" OR "aluminium prices" OR "aluminum tariffs" OR "steel prices" OR "steel tariffs" OR "hot-rolled coil" OR "metal prices") sourcelang:english' -d mode=artlist -d format=json -d maxrecords=200 -d timespan=4d -d sort=datedesc && head -c 300 o.json; echo; if python3 -c "import json;a=json.load(open('o.json'))['articles'];print('ARTICLES',len(a));[print('-',x['title'][:110],'|',x['domain']) for x in a[:40]]"; then break; fi; sleep 35; done
