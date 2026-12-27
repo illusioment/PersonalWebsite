@@ -10,6 +10,7 @@
      BLS producer price indexes    monthly US indexes. Public API; the desk shows the notice BLS asks for
      Census import statistics      what US importers paid, monthly. Public API; the desk shows Census's notice
      Federal Reserve H.10          daily broad dollar index. US government work
+     CFTC Commitments of Traders   weekly futures positions, no prices. US government work
      Federal Register              official notices on metals tariffs and trade cases. US government work
 
    If a source fails, the last good copy of that section is kept and the failure is noted. */
@@ -108,6 +109,21 @@ const dollar = await section("dollar", "Federal Reserve dollar index", async () 
   return keep;
 });
 
+/* ---------- CFTC: who holds copper, aluminum and steel futures (positions only, no prices) ---------- */
+const COT = { copper: ["085692", "COMEX copper"], aluminum: ["191693", "Aluminum Midwest premium"], steel: ["192651", "US hot-rolled coil"] };
+const cot = await section("cot", "CFTC futures positions", async () => {
+  const out = {};
+  for (const [k, [code, name]] of Object.entries(COT)) {
+    const q = new URLSearchParams({ cftc_contract_market_code: code, $order: "report_date_as_yyyy_mm_dd DESC", $limit: "160", $select: "report_date_as_yyyy_mm_dd,open_interest_all,m_money_positions_long_all,m_money_positions_short_all,prod_merc_positions_long,prod_merc_positions_short" });
+    const j = await (await get("https://publicreporting.cftc.gov/resource/72hh-3qpy.json?" + q)).json();
+    // [week, open interest, funds long, funds short, producers and users long, producers and users short]
+    const rows = j.map((x) => [x.report_date_as_yyyy_mm_dd.slice(0, 10), ...["open_interest_all", "m_money_positions_long_all", "m_money_positions_short_all", "prod_merc_positions_long", "prod_merc_positions_short"].map((f) => num(x[f]))]).filter((r) => r[1] > 0 && r.every((v) => v != null)).reverse();
+    if (rows.length > 20) { out[k] = { name, rows }; console.log("     ", k, rows.length, rows[rows.length - 1].join(" ")); }
+  }
+  if (!out.copper) throw new Error("no copper rows");
+  return out;
+});
+
 /* ---------- Federal Register: official notices ---------- */
 const WORDS = { copper: /\bcopper\b/i, aluminum: /\balumin(i)?um\b/i, steel: /\bsteel\b|\biron\b/i };
 const notices = await section("notices", "Federal Register notices", async () => {
@@ -131,7 +147,7 @@ const notices = await section("notices", "Federal Register notices", async () =>
 });
 
 if (!world && !ppi) { console.error("Nothing could be read. Nothing written."); process.exit(1); }
-const body = { world, ppi, imports, dollar, notices }, same = Object.keys(body).every((k) => JSON.stringify(old[k] ?? null) === JSON.stringify(body[k])) && JSON.stringify(old.errors) === JSON.stringify(errors);
+const body = { world, ppi, imports, dollar, cot, notices }, same = Object.keys(body).every((k) => JSON.stringify(old[k] ?? null) === JSON.stringify(body[k])) && JSON.stringify(old.errors) === JSON.stringify(errors);
 await mkdir("data", { recursive: true });
 await rm("data/metals-live.json", { force: true });
 // Save when something changed, or once a week so the page can show that the job is still running.
