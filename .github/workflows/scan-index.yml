@@ -6,7 +6,7 @@ on:
     - cron: "43 10 * * 1"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, more-games]
     paths:
       - scripts/scan-index.mjs
       - scripts/scan-test.mjs
@@ -23,20 +23,25 @@ concurrency:
 jobs:
   index:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        game: [yugioh, magic, pokemon]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock sharp@0.34
-      - run: node scripts/scan-index.mjs
+      - run: node scripts/scan-index.mjs ${{ matrix.game }}
       - name: Save the fingerprints
         run: |
           git config user.name "market-data-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/scan
           git diff --cached --quiet && exit 0
-          git commit -m "Update card scanner data"
-          git pull --rebase
-          git push
+          git commit -m "Update card scanner data (${{ matrix.game }})"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
