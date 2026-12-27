@@ -1,15 +1,12 @@
 name: Update metals data
 
-# Runs on the schedule below, when the script changes, or by hand from the Actions tab.
+# Once a day, when the script changes, or by hand from the Actions tab. These sources change monthly or weekly.
 on:
   schedule:
-    # Every half hour through the US trading day on weekdays, plus a few runs overnight and at weekends.
-    # GitHub skips scheduled runs when it is busy, so there are more slots than strictly needed.
-    - cron: "17,47 12-21 * * 1-5"
-    - cron: "23 2,6,9,23 * * *"
+    - cron: "23 14 * * *"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, metals-open-data]
     paths:
       - scripts/metals.mjs
       - .github/workflows/metals-data.yml
@@ -18,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: metals-data
+  group: metals-data-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -29,13 +26,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      - run: npm install --no-save --no-package-lock xlsx@0.18.5
       - run: node scripts/metals.mjs
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
       - name: Save the new data
         run: |
           git config user.name "market-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/metals.json data/metals-live.json
+          git add -A data/metals.json data/metals-live.json 2>/dev/null || git add -A data
           git diff --cached --quiet && exit 0
           git commit -m "Update metals data"
           git pull --rebase
