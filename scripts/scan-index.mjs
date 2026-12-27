@@ -75,7 +75,10 @@ const GAMES = {
     async list() {
       const bulk = await get("https://api.scryfall.com/bulk-data"), file = bulk?.data?.find((d) => d.type === "default_cards");
       if (!file) return null;
-      const url = file.download_uri, r = await fetch(url, { headers: HEADERS });
+      console.log("bulk file:", JSON.stringify(file));
+      const url = file.download_uri || file.jsonl_download_uri || Object.values(file).find((v) => typeof v === "string" && /^https:\/\/data\.scryfall\.io\//.test(v));
+      if (!url) return null;
+      const r = await fetch(url, { headers: HEADERS });
       if (!r.ok) return null;
       let stream = Readable.fromWeb(r.body); if (/\.gz(\?|$)/.test(url)) stream = stream.pipe(createGunzip());
       const looks = new Map(), sets = {}; let listed = 0;

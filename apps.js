@@ -34,7 +34,7 @@ window.HUB = {
   apps: [
     { name: "Weekly Menu", desc: "Pick this week's dinners, see the nutrition, and get one shopping list.", category: "corner", url: "corner/menu/", status: "new" },
     { name: "Tank Arena", desc: "Drive a tank through ricochet-shell missions, or build one from a points budget and send it into the league.", category: "games", url: "games/tank-arena/", status: "new" },
-    { name: "Card Tracker", desc: "Scan Pokémon cards with your phone, track what your collection is worth, and follow the market.", category: "cards", url: "tools/card-market/", status: "live data" },
+    { name: "Card Tracker", desc: "Scan Pokémon, Yu-Gi-Oh! and Magic cards with your phone, track what your collection is worth, and follow the market.", category: "cards", url: "tools/card-market/", status: "live data" },
     { name: "Card Maker", desc: "Design a custom trading card with your own art, moves and foil finish, then download it.", category: "cards", url: "cards/card-maker/", status: "new" },
 
     { name: "Homelab Tracker", desc: "The plan for hosting this site and our files at home: parts, budget, setup checklist and a networking primer.", category: "projects", url: "projects/homelab/", status: "new" },
