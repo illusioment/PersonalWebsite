@@ -277,7 +277,9 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
   <footer>
     Prices come from TCGplayer (US dollars) and Cardmarket (euros) through the open TCGdex API. The market overview is a daily snapshot of the newest sets; search covers every Pokémon card.
     Yu-Gi-Oh! cards and prices come from YGOPRODeck, and Magic cards and prices from Scryfall.
-    For information only, not buying or selling advice. This is an unofficial fan tool, not affiliated with Nintendo, Creatures, GAME FREAK, The Pokémon Company, Konami or Wizards of the Coast. Card names and pictures belong to their owners.
+    For information only, not buying or selling advice. This is a free, unofficial fan tool, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK, The Pokémon Company or Konami. Card names and pictures belong to their owners.
+    This tool uses TCGplayer data but is not endorsed or certified by TCGplayer, Cardmarket, TCGdex, YGOPRODeck or Scryfall.
+    Card Tracker is unofficial Fan Content permitted under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" style="color:inherit">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
   </footer>
 </div>
 
@@ -332,7 +334,7 @@ function fromApi(c) {
     .sort((a, b) => b.market - a.market) : [];
   return withMoves({
     id: c.id, name: c.name, set: c.set && c.set.name, setId: c.set && c.set.id, of: c.set && c.set.cardCount && c.set.cardCount.official, num: c.localId, rarity: c.rarity, img: c.image,
-    usd: variants.length ? variants[0].market : null, variants,
+    tcg: tp && (Object.values(tp).find((v) => v && v.productId) || {}).productId, usd: variants.length ? variants[0].market : null, variants,
     eur: pick("trend") ?? pick("avg"), eurLow: pick("low"), avg1: pick("avg1"), avg7: pick("avg7"), avg30: pick("avg30")
   });
 }

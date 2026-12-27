@@ -48,7 +48,7 @@ const GAMES = {
       const variants = [["normal", "usd"], ["foil", "usd_foil"], ["etched", "usd_etched"]].map(([key, k]) => ({ key, market: usd(p[k]) }))
         .filter((v) => v.market != null || (c.finishes || []).includes(v.key === "normal" ? "nonfoil" : v.key));
       return { id: c.id, game: "magic", name: c.name, set: c.set_name, setId: c.set, num: c.collector_number, of: null, rarity: c.rarity ? c.rarity[0].toUpperCase() + c.rarity.slice(1) : "",
-        img: GAMES.magic.img([c.id]), art: c.illustration_id || face.illustration_id, more: c.prints_search_uri, year: (c.released_at || "").slice(0, 4),
+        img: GAMES.magic.img([c.id]), tcg: c.tcgplayer_id, art: c.illustration_id || face.illustration_id, more: c.prints_search_uri, year: (c.released_at || "").slice(0, 4),
         variants, usd: variants.reduce((a, v) => a ?? v.market, null), eur: usd(p.eur) };
     },
     async load(refs) {

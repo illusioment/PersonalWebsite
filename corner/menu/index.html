@@ -423,7 +423,9 @@ function photo(key) { // the chosen picture for a food: your pick, then a pinned
 function pic(im, width = 500) { const i = el("img"); i.src = im.th.replace(/\/\d+px-/, "/" + width + "px-"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.referrerPolicy = "no-referrer"; i.addEventListener("error", () => { i.style.visibility = "hidden"; }); return i; }
 function credit(im) {
   const c = el("span", "credit"), a = el("a", null, "Wikimedia Commons"); a.href = /^https:\/\/commons\.wikimedia\.org\//.test(im.pg) ? im.pg : "https://commons.wikimedia.org/"; a.target = "_blank"; a.rel = "noopener noreferrer";
-  c.append("Photo: " + im.by + " · " + im.lic + " · ", a); return c;
+  let lic = im.lic;   // Creative Commons asks for a link to the licence
+  if (/^https?:\/\/creativecommons\.org\//.test(im.licUrl || "")) { lic = el("a", null, im.lic); lic.href = im.licUrl.replace(/^http:/, "https:"); lic.target = "_blank"; lic.rel = "noopener noreferrer"; }
+  c.append("Photo: " + im.by + " · ", lic, " · ", a); return c;
 }
 function renderPhotos() {
   const box = $("gallery"); box.textContent = "";

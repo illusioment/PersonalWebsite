@@ -272,6 +272,10 @@ async function showFound(list, at, sure) {
       if (game === "yugioh") where.textContent = v && v.set ? v.set : "";
       price.textContent = p != null ? money(p, "USD") : c.eur != null ? money(c.eur, "EUR") : "No price";
       note.textContent = p != null ? (v && v.approx ? "Lowest TCGplayer price for any printing" : GAMES[game].source) : c.eur != null ? "Cardmarket trend price" : c.offline ? "The price feed couldn't be reached. You can still add it." : "No market price listed.";
+      if (p != null && Number.isInteger(c.tcg)) {   // TCGplayer asks for a link to the product beside its price
+        const a = el("a", null, note.textContent); a.href = "https://www.tcgplayer.com/product/" + c.tcg; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.color = "inherit";
+        note.textContent = ""; note.appendChild(a);
+      }
     }, (n, value) => {
       foundSeq++; scan.added += n; scan.value += value; renderSession();
       box.textContent = "";
