@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card Market</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Tracker</title>
+<meta name="theme-color" content="#071A16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cards">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@300;400;600&family=Unbounded:wght@400;600&display=swap" rel="stylesheet">
@@ -145,6 +150,7 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
   .detail .art { max-width: 220px; }
 }
 </style>
+<link rel="stylesheet" href="tracker.css">
 </head>
 <body>
 <div class="wrap">
@@ -153,6 +159,83 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
     <div class="stamp mono" id="stamp"></div>
   </header>
 
+  <nav class="tabs" aria-label="Card tracker">
+    <a href="#scan">Scan</a>
+    <a href="#cards">My Cards <span class="count num" id="cardCount"></span></a>
+    <a href="#market">Market</a>
+  </nav>
+
+  <main id="viewScan" hidden>
+    <h1>Scan a card</h1>
+    <p class="lede">Point your camera at a Pokémon card to see what it is and what it sells for, then add it to your collection.</p>
+    <div class="scan">
+      <div>
+        <div class="stage" id="stage">
+          <video id="cam" playsinline muted hidden></video>
+          <div class="guide"></div>
+          <div class="intro" id="intro">
+            <p>Lay the card on a plain surface, right way up, in good light.</p>
+            <button class="primary big" id="startCam" type="button">Start camera</button>
+            <button class="ghost big" type="button" data-photo>Use a photo</button>
+          </div>
+        </div>
+        <p class="hint" id="hint" role="status"></p>
+        <div class="stage-actions">
+          <button class="primary big" id="again" type="button" hidden>Scan another</button>
+          <button class="ghost big" id="torch" type="button" aria-pressed="false" hidden>Light</button>
+          <button class="ghost big" id="stopCam" type="button" hidden>Stop camera</button>
+        </div>
+        <input type="file" id="photo" accept="image/*" hidden>
+      </div>
+      <div>
+        <div id="found"></div>
+        <p class="session" id="session"></p>
+        <label class="sub" for="finder">Or find it by name and number</label>
+        <input class="t-filter finder" type="search" id="finder" placeholder="charizard 4" autocomplete="off">
+        <div class="choices" id="finderOut" style="margin-top: 10px"></div>
+      </div>
+    </div>
+  </main>
+
+  <main id="viewCards" hidden>
+    <h1>My Cards</h1>
+    <div class="state" id="mineEmpty" hidden>
+      <p>No cards yet. Scan one, or open any card in the market and add it.</p>
+      <p><a class="primary" href="#scan" style="display:inline-block; text-decoration:none">Scan a card</a></p>
+      <button class="ghost" type="button" data-restore>Restore a backup</button>
+    </div>
+    <div id="mineBody" hidden>
+      <div class="tiles" id="mineTiles"></div>
+      <div class="panel t-chart" id="mineChart" hidden></div>
+      <div class="t-tools">
+        <input class="t-filter" type="search" id="mineFilter" placeholder="Filter my cards" aria-label="Filter my cards" autocomplete="off">
+        <select id="mineSort" aria-label="Sort my cards">
+          <option value="value">Highest value</option>
+          <option value="gain">Biggest gain</option>
+          <option value="loss">Biggest loss</option>
+          <option value="newest">Newest</option>
+          <option value="name">Name</option>
+          <option value="set">Set and number</option>
+        </select>
+        <button class="ghost big" id="refresh" type="button">Update prices</button>
+      </div>
+      <div class="rows" id="mineRows"></div>
+      <div class="t-sets" id="mineSets"></div>
+      <div class="t-foot">
+        <h2 style="margin-bottom: 12px">Keep a copy</h2>
+        <p>Your cards are saved in this browser on this device only. Download a backup now and then, and use it to move to another phone or computer.</p>
+        <p>Values use market prices, which mostly reflect near mint cards. Played cards usually sell for less, and graded cards for a different price entirely.</p>
+        <div class="form-actions">
+          <button class="ghost big" id="backup" type="button">Download backup</button>
+          <button class="ghost big" type="button" data-restore>Restore a backup</button>
+          <button class="ghost big" id="csv" type="button">Export to spreadsheet</button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+  </main>
+
+  <main id="viewMarket" hidden>
   <h1>Pokémon Card Market</h1>
   <p class="lede">What cards sell for on TCGplayer and Cardmarket, which ones are climbing or sliding, and how each price has moved over time.</p>
 
@@ -186,6 +269,8 @@ footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
     </div>
     <div class="rows" id="rows" aria-live="polite"></div>
   </section>
+
+  </main>
 
   <footer>
     Prices come from TCGplayer (US dollars) and Cardmarket (euros) through the open TCGdex API. The market overview is a daily snapshot of the newest sets; search covers every card.
@@ -243,7 +328,7 @@ function fromApi(c) {
     .map(([key, v]) => ({ key, low: pos(v.lowPrice), market: pos(v.marketPrice) ?? pos(v.midPrice), high: pos(v.highPrice) }))
     .sort((a, b) => b.market - a.market) : [];
   return withMoves({
-    id: c.id, name: c.name, set: c.set && c.set.name, setId: c.set && c.set.id, num: c.localId, rarity: c.rarity, img: c.image,
+    id: c.id, name: c.name, set: c.set && c.set.name, setId: c.set && c.set.id, of: c.set && c.set.cardCount && c.set.cardCount.official, num: c.localId, rarity: c.rarity, img: c.image,
     usd: variants.length ? variants[0].market : null, variants,
     eur: pick("trend") ?? pick("avg"), eurLow: pick("low"), avg1: pick("avg1"), avg7: pick("avg7"), avg30: pick("avg30")
   });
@@ -490,6 +575,14 @@ function detail(c) {
   w.setAttribute("aria-pressed", String(watch.has(c.id)));
   w.addEventListener("click", () => { watch.has(c.id) ? watch.delete(c.id) : watch.add(c.id); saveWatch(); renderList(); });
   actions.appendChild(w);
+  const add = el("button", "ghost mono", "+ My Cards");
+  add.type = "button";
+  add.addEventListener("click", () => {
+    const info = state.market && state.market.sets.find((s) => s.id === c.setId);
+    const form = addForm({ ...c, of: c.of || (info && info.official) || null }, null, () => form.replaceWith(actions));
+    form.className = "wide"; actions.replaceWith(form);
+  });
+  actions.appendChild(add);
 
   panels.append(chart(c), left, right, read, actions);
   d.appendChild(panels);
@@ -546,5 +639,6 @@ $("sort").addEventListener("change", (e) => { state.sort = e.target.value; rende
   renderOverview();
 })();
 </script>
+<script src="tracker.js"></script>
 </body>
 </html>

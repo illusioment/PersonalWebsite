@@ -261,8 +261,8 @@ function renderBoard(status) {
   board.append(
     stat("Apps", HUB.apps.length + " online", "in " + HUB.categories.length + " sections"),
     status
-      ? stat("Market data", status.cards.toLocaleString() + " cards", "updated " + ago(status.updated), "tools/card-market/")
-      : stat("Market data", "Waiting", "no snapshot loaded yet", "tools/card-market/", false),
+      ? stat("Market data", status.cards.toLocaleString() + " cards", "updated " + ago(status.updated), "tools/card-market/#market")
+      : stat("Market data", "Waiting", "no snapshot loaded yet", "tools/card-market/#market", false),
     stat("Shop", open ? open + (open === 1 ? " item for sale" : " items for sale") : "Nothing listed", open ? "cash, friends first" : "check back soon", "shop/", open > 0)
   );
   const changes = (status && status.changes) || [];

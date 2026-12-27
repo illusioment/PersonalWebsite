@@ -6,7 +6,7 @@ on:
     - cron: "43 10 * * 1"
   workflow_dispatch:
   push:
-    branches: [main, card-scanner]
+    branches: [main]
     paths:
       - scripts/scan-index.mjs
       - scripts/scan-test.mjs

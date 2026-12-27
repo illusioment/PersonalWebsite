@@ -83,7 +83,7 @@ for (const set of queue) {
   console.log(set.id, set.name, set.releaseDate, "cards:", raw.length, "priced:", priced.length);
   if (!priced.length) continue;
   if (!sample) sample = raw.find((c) => c.pricing) || raw[0];
-  sets.push({ id: set.id, name: set.name, date: set.releaseDate, total: raw.length, priced: priced.length });
+  sets.push({ id: set.id, name: set.name, date: set.releaseDate, official: set.cardCount?.official ?? null, total: raw.length, priced: priced.length });
   cards.push(...priced);
 }
 if (!cards.length) { console.error("No priced cards found. Nothing written."); process.exit(1); }
