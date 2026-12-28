@@ -15,6 +15,8 @@ const live = new Map();                        // cards priced since the page op
 
 /* ---------- Saved collection ---------- */
 const store = { items: [], days: [] };
+/* A backup file could have been changed by hand, so its numbers are put back in range before they are used. */
+function tidyItem(x) { return Object.assign({}, x, { qty: Math.min(9999, Math.max(1, Math.round(Number(x.qty)) || 1)), price: x.price == null ? null : amount(x.price), paid: x.paid == null ? null : amount(x.paid) }); }
 function validItem(x) { return x && typeof x === "object" && typeof x.id === "string" && typeof x.uid === "string" && x.qty > 0; }
 function loadStore() {
   try {
@@ -462,10 +464,10 @@ function exportCsv() {
 async function restore(file) {
   if (!file) return;
   let data; try { data = JSON.parse(await file.text()); } catch (e) {}
-  const items = data && Array.isArray(data.items) ? data.items.filter(validItem) : null;
+  const items = data && Array.isArray(data.items) ? data.items.filter(validItem).map(tidyItem) : null;
   if (!items) { toast("That isn't a backup file from this app."); return; }
   const have = new Set(store.items.map((x) => x.uid)), fresh = items.filter((x) => !have.has(x.uid)); store.items.push(...fresh);
-  const days = new Map((Array.isArray(data.days) ? data.days : []).concat(store.days)); store.days = [...days].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const days = new Map((Array.isArray(data.days) ? data.days.filter((d) => Array.isArray(d) && /^\d{4}-\d\d-\d\d$/.test(d[0]) && typeof d[1] === "number" && isFinite(d[1])) : []).concat(store.days)); store.days = [...days].sort((a, b) => a[0] < b[0] ? -1 : 1);
   saveStore(); renderCards(); toast(fresh.length ? fresh.length + (fresh.length === 1 ? " entry" : " entries") + " restored" : "Everything in that backup is already here.");
 }
 
